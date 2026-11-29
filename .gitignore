@@ -1,5 +1,6 @@
 # Secret credentials — never commit, never publish
 .env
+band-player-aliases.local.json
 
 # Dependencies / tooling output
 node_modules/

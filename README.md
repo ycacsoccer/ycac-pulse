@@ -105,7 +105,23 @@ Do not rename table or column names without updating `stats.js` and the pages th
 | `npm run build:site` | whitelist copy of the publishable files → `_site/` + `build-info.json` | git |
 | `npm run update:standings` | refresh D3 standings, scorers, results and yellow cards (`-- --dry-run` previews; `-- --no-sync` skips DB writes) | network |
 | `npm run update:fixtures` | pull the published D3 fixtures + results into `fixtures.js` and add missing upcoming YC&AC fixtures to Supabase (`-- --dry-run` previews both, `-- --no-sync` skips the DB step) | network, `.env` for sync |
+| `npm run update:band` | preview BAND RSVPs for the next unplayed fixture; `-- --apply` updates its match-page signups | Google Chrome signed in to BAND, `.env` |
 | `npm run serve` | local static server on port 4319 | nothing |
+
+### Refresh match signups from BAND
+
+```powershell
+npm run update:band -- --sign-in            # one-time sign-in if needed
+npm run update:band                         # preview the next fixture
+npm run update:band -- --apply              # save to the match page
+npm run update:band -- --match m011 --apply  # choose a different upcoming fixture
+```
+
+Run locally with Chrome and `SUPABASE_URL` / `SUPABASE_SERVICE_ROLE_KEY` in `.env`. On Windows the command uses the dedicated BAND OpenCode browser profile by default; close that browser window before running it. Set `BAND_PROFILE_DIR` to use a different profile.
+
+The sync uses direct BAND event URLs saved in the fixture's Admin form when available. Otherwise it looks up the date, opponent and competition in the YC&AC Pulse BAND calendar. For TML, both Standard and Priority are required. A player on both lists is counted once: Going takes precedence over Waitlist, then No.
+
+If BAND uses a different display name, add a verified name-to-roster-ID mapping to the local, git-ignored `band-player-aliases.local.json` (for example, `{"BAND display name": "player_id"}`). Unmatched names are reported and skipped. The sync preserves manually entered statuses and only clears withdrawn BAND entries when every current RSVP can be matched. The changes appear in **Signups** and in the squad picker's availability filters on the match page.
 
 ## Verify
 

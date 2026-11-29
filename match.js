@@ -660,7 +660,7 @@
   async function setSignupStatus(playerId, status) {
     const name = squadPlayer(playerId).display_name;
     try {
-      await YCACData.update("signups", { status, responded_at: new Date().toISOString() }, `match_id=eq.${state.match.id}&player_id=eq.${playerId}`);
+      await YCACData.update("signups", { status, responded_at: new Date().toISOString(), entered_by: email() }, `match_id=eq.${state.match.id}&player_id=eq.${playerId}`);
       const signup = state.signups.find((row) => row.player_id === playerId);
       if (signup) signup.status = status;
       renderSignups();

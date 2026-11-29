@@ -149,6 +149,8 @@ test("squad roster filters by availability", async ({ page }) => {
 
 test("a visitor edits signups on the match page and the picker stays aligned", async ({ page }) => {
   const api = await mockSupabase(page);
+  const chrisSignup = api.store.signups.find((row) => row.match_id === "x1" && row.player_id === "p-chr");
+  chrisSignup.entered_by = "BAND RSVP sync";
   const errors = watchErrors(page);
   await page.goto("/match.html?id=x1");
   const panel = page.locator("#signups-panel");
@@ -169,6 +171,7 @@ test("a visitor edits signups on the match page and the picker stays aligned", a
   await page.locator('[data-signup-status="p-chr"]').selectOption("confirmed");
   await expect(panel.locator(".sg-confirmed")).toContainText("Chris Ito");
   expect(api.rest.some((entry) => entry.startsWith("signups?match_id=eq.x1&player_id=eq.p-chr"))).toBe(true);
+  expect(chrisSignup.entered_by).toBeNull(); // the edit is manual, so later BAND syncs leave it alone
   // the squad picker's roster badge follows the same state
   await expect(page.locator('[data-squad-add="p-chr"] .sa-status')).toHaveText(/Confirmed/i);
 
