@@ -11,8 +11,10 @@ test("membership is explicitly set to member, non-member or unknown and survives
   const original = { ...api.store.players.find((player) => player.id === "p-chr") };
   await page.goto("/player.html?id=p-chr", { waitUntil: "domcontentloaded" });
   const panel = page.locator("#membership-status"), select = panel.locator("#membership-select");
+  const badge = page.locator("#profile-member-badge");
   await expect(panel).toContainText("Membership status is public and can be edited by anyone.");
   await expect(select).toHaveValue("");
+  await expect(badge).toBeHidden();
   await select.selectOption("true");
   await page.locator("#lang-select").selectOption("ja");
   await expect(panel.locator("h2")).toHaveText("YC&AC会員情報");
@@ -20,12 +22,16 @@ test("membership is explicitly set to member, non-member or unknown and survives
   await page.locator("#lang-select").selectOption("en");
   await panel.getByRole("button", { name: "Save", exact: true }).click();
   await expect(panel).toContainText("Membership status updated.");
+  await expect(badge).toBeVisible();
+  await expect(badge).toHaveText("YC&AC member");
   expect(api.store.players.find((player) => player.id === "p-chr")).toEqual({ ...original, is_ycac_member: true });
   await page.reload({ waitUntil: "domcontentloaded" });
   await expect(select).toHaveValue("true");
+  await expect(badge).toBeVisible();
   await select.selectOption("false");
   await panel.getByRole("button", { name: "Save", exact: true }).click();
   await expect(panel).toContainText("Membership status updated.");
+  await expect(badge).toBeHidden();
   await page.reload({ waitUntil: "domcontentloaded" });
   await expect(select).toHaveValue("false");
   await select.selectOption("");

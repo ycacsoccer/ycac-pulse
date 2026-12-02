@@ -61,6 +61,35 @@ test("selection-group filter chips use appearance-frequency wording", async ({ p
   await expect(page.locator("#players-grid")).not.toContainText("First-choice");
 });
 
+test("the membership filter and badges use confirmed YC&AC membership", async ({ page }) => {
+  api = await mockSupabase(page, { mutablePlayers: true });
+  for (const player of api.store.players) {
+    if (["p-ada", "p-chr", "p-fum"].includes(player.id)) player.is_ycac_member = true;
+    if (player.id === "p-ben") player.is_ycac_member = false;
+  }
+  await page.reload();
+  const cards = page.locator(".player-card");
+  const badges = cards.locator(".membership-badge");
+  const filter = page.getByLabel("Membership status", { exact: true });
+  await expect(cards).toHaveCount(expected.gridCards);
+  await expect(badges).toHaveText(["YC&AC member", "YC&AC member"]);
+
+  await filter.selectOption("members");
+  await expect(cards.locator(".pc-name")).toHaveText(["Ada Sato", "Chris Ito"]);
+  await page.locator("#position-filters").getByRole("button", { name: "MF", exact: true }).click();
+  await expect(cards.locator(".pc-name")).toHaveText(["Chris Ito"]);
+  await page.locator("#players-search").fill("ada");
+  await expect(cards).toHaveCount(0);
+  await page.locator("#players-search").fill("");
+  await page.locator("#position-filters").getByRole("button", { name: "All", exact: true }).click();
+
+  await page.locator("#lang-select").selectOption("ja");
+  await expect(page.getByLabel("会員状況")).toHaveValue("members");
+  await expect(badges).toHaveText(["YC&AC会員", "YC&AC会員"]);
+  await page.getByLabel("会員状況").selectOption("all");
+  await expect(cards).toHaveCount(expected.gridCards);
+});
+
 test("search narrows the grid, empty state when nothing matches", async ({ page }) => {
   await page.fill("#players-search", "ada");
   await expect(page.locator(".player-card")).toHaveCount(1);

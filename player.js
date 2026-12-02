@@ -116,6 +116,7 @@
         <p class="eyebrow">${esc(t("playersEyebrow"))}</p>
         <h1>${esc(player.display_name)}</h1>
         ${sub ? `<p class="profile-sub">${sub}</p>` : ""}
+        <span id="profile-member-badge" class="membership-badge profile-member-badge"${player.is_ycac_member === true ? "" : " hidden"}>${esc(t("membershipYes"))}</span>
         <div class="profile-facts">
           ${facts.map(([label, value, cls]) => `<span${cls ? ` class="${esc(cls)}"` : ""}><small>${esc(label)}</small>${value}</span>`).join("")}
           <span><small>${esc(t("filterTier"))}</small><span class="tier-badge chip-${entry.tier}">${TIER_EMOJI[entry.tier]} ${esc(t(TIER_KEYS[entry.tier]))}</span></span>
@@ -154,6 +155,7 @@
   }
 
   function renderMembership() {
+    $("profile-member-badge").hidden = state.player.is_ycac_member !== true;
     const target = $("profile-membership-editor");
     const note = `<p class="membership-note">${esc(t("membershipPublicNote"))}</p>`;
     const statusKey = state.membershipStatus || (!state.membershipAvailable ? "membershipUnavailable" : "");
