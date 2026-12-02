@@ -25,8 +25,8 @@ async function grab(table, query = "select=*") {
 }
 
 const EXPECTED = {
-  rows: { players: 44, matches: 17, appearances: 197, goals: 47 },
-  counts: { all: 14, tml: 7, friendly: 7, players: 44, used: 37 },
+  rows: { players: 45, matches: 17, appearances: 197, goals: 47 },
+  counts: { all: 14, tml: 7, friendly: 7, players: 45, used: 37 },
   players: {
     rick: { tml: "6/7", friendly: "7/7", all: "13/14", tier: "core", reliability: 92 },
     urabe: { tml: "6/7", friendly: "7/7", all: "13/14", tier: "core" },
