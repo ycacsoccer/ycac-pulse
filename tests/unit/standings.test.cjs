@@ -40,7 +40,7 @@ test("wave 25: published order holds — points then goal difference, non-increa
 test("wave 25: exactly one club row is flagged and it is ours", () => {
   const us = standings.rows.filter((row) => row.us);
   assert.equal(us.length, 1, "one and only one highlighted row");
-  assert.match(us[0].team, /YCAC/i, "the flagged row is YC&AC Pulse");
+  assert.equal(require("../../league.js").norm(us[0].team), "ycacpulse", "the flagged row is YC&AC Pulse");
 });
 
 test("wave 34: the published D3 top scorers ship with the table", () => {

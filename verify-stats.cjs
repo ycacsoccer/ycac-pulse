@@ -1,9 +1,10 @@
 /* Verifies stats.js against the data in Supabase — the engine's regression
    snapshot (Phase 12 rewired this off gviz; the whole suite now reads one
-   source of truth). The 25 Nov 2026 snapshot includes the confirmed 15 Nov
-   Jetro squad, but excludes the confirmed 31 Oct squad's appearances from
-   baseline player totals so those appearances can be checked separately.
-   Other live data changes still require a deliberate snapshot update.
+   source of truth). The 4 Dec 2026 snapshot includes the confirmed 15 Nov
+   Jetro squad and the 21 Nov Albion result and scorers. The Albion squad is
+   not yet confirmed. The baseline excludes the confirmed 31 Oct squad's
+   appearances so those can be checked separately. Other live data changes
+   still require a deliberate snapshot update.
    Usage: node verify-stats.cjs */
 
 const fs = require("fs");
@@ -25,22 +26,22 @@ async function grab(table, query = "select=*") {
 }
 
 const EXPECTED = {
-  rows: { players: 46, matches: 17, appearances: 197, goals: 47 },
-  counts: { all: 14, tml: 7, friendly: 7, players: 46, used: 37 },
+  rows: { players: 46, matches: 17, appearances: 197, goals: 52 },
+  counts: { all: 15, tml: 8, friendly: 7, players: 46, used: 37 },
   players: {
-    rick: { tml: "6/7", friendly: "7/7", all: "13/14", tier: "core", reliability: 92 },
-    urabe: { tml: "6/7", friendly: "7/7", all: "13/14", tier: "core" },
-    hitoshi: { tml: "5/7", friendly: "6/7", all: "11/14", tier: "core" },
+    rick: { tml: "6/8", friendly: "7/7", all: "13/15", tier: "core", reliability: 85 },
+    urabe: { tml: "6/8", friendly: "7/7", all: "13/15", tier: "core" },
+    hitoshi: { tml: "5/8", friendly: "6/7", all: "11/15", tier: "rotation" },
     // Core is TML-only (>= 67% of TML matches): friendly attendance never demotes.
-    sun: { tml: "4/7", friendly: "2/7", all: "6/14", tier: "rotation" },
-    kouhei: { tml: "3/7", friendly: "2/7", all: "5/14", tier: "rotation" },
-    yuto: { tml: "0/7", friendly: "7/7", all: "7/14", tier: "rotation" },
-    masashi: { tml: "6/7", friendly: "1/7", all: "7/14", tier: "core" },
-    liu_hantang: { tml: "1/7", friendly: "0/7", all: "1/14", tier: "depth" }, // added 06 Oct (first TML appearance)
+    sun: { tml: "4/8", friendly: "2/7", all: "6/15", tier: "rotation" },
+    kouhei: { tml: "3/8", friendly: "2/7", all: "5/15", tier: "rotation" },
+    yuto: { tml: "0/8", friendly: "7/7", all: "7/15", tier: "depth" },
+    masashi: { tml: "6/8", friendly: "1/7", all: "7/15", tier: "core" },
+    liu_hantang: { tml: "1/8", friendly: "0/7", all: "1/15", tier: "depth" }, // added 06 Oct (first TML appearance)
     ryuji: { tier: "inactive" },
     micah: { tier: "inactive" },
-    ryuichi_shiba: { tml: "0/7", friendly: "0/7", all: "0/14", tier: "inactive" },
-    ito_taiyo: { tml: "1/7", friendly: "0/7", all: "1/14", tier: "depth" },
+    ryuichi_shiba: { tml: "0/8", friendly: "0/7", all: "0/15", tier: "inactive" },
+    ito_taiyo: { tml: "1/8", friendly: "0/7", all: "1/15", tier: "depth" },
   },
 };
 
@@ -51,6 +52,7 @@ async function main() {
     ["players", "matches", "appearances", "goals"].map((table) => grab(table)));
   const kilimanjaro = matches.find((match) => match.id === "m007");
   const jetro = matches.find((match) => match.id === "m008");
+  const albion = matches.find((match) => match.id === "m009");
   const bfcFixture = matches.find((match) => match.id === "m010");
   const vottyFixture = matches.find((match) => match.id === "m011");
   const confirmed = Boolean(kilimanjaro?.squad_confirmed_at);
@@ -82,6 +84,8 @@ async function main() {
   check("31 Oct scorers", goals.filter((goal) => goal.match_id === "m007").map((goal) => goal.scorer_id).sort().join(","), "masashi,ryu");
   check("15 Nov result", jetro ? `${jetro.ycac_goals}–${jetro.opponent_goals}` : "MISSING", "1–2");
   check("15 Nov scorer", goals.filter((goal) => goal.match_id === "m008").map((goal) => goal.scorer_id).sort().join(","), "ryoga");
+  check("21 Nov result", albion ? `${albion.ycac_goals}–${albion.opponent_goals}` : "MISSING", "5–0");
+  check("21 Nov scorers", goals.filter((goal) => goal.match_id === "m009").map((goal) => goal.scorer_id).sort().join(","), "jude,kosei,masashi,mo,rick");
   check("15 Nov squad confirmed", jetroConfirmed, true);
   if (jetroConfirmed) {
     const groups = new Set(jetroSquad.map((row) => row.saved_squad_id));
@@ -160,7 +164,7 @@ async function main() {
   console.log(`  ${missingPhotos} players with no photo yet (coach uploads from the profile page)`);
   console.log(`  ${appearances.filter((app) => !app.minutes).length}/${appearances.length} appearances missing minutes`);
 
-  console.log(`\n${failed ? `${failed} CHECK(S) FAILED — data may have changed since the 25 Nov 2026 snapshot (bump EXPECTED deliberately)` : "All checks passed."}`);
+  console.log(`\n${failed ? `${failed} CHECK(S) FAILED — data may have changed since the 4 Dec 2026 snapshot (bump EXPECTED deliberately)` : "All checks passed."}`);
   process.exit(failed ? 1 : 0);
 }
 

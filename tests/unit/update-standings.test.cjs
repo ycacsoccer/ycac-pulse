@@ -41,6 +41,19 @@ test("parses the published Division 3 top scorers", () => {
   for (const row of scorers) assert.ok(row.goals >= 1, `${row.name}: at least one goal`);
 });
 
+test("recognises the club's published ampersand spelling without matching another team", () => {
+  const renamed = parseStandings(fixture).map((row) => ({
+    ...row, team: row.team === "YCAC Pulse" ? "YC&AC Pulse" : row.team,
+  }));
+  const us = canonicalise(renamed).filter((row) => row.us);
+  assert.equal(us.length, 1);
+  assert.equal(us[0].team, "YC&AC Pulse");
+
+  const lookalike = renamed.map((row) => ({ ...row, team: row.team === "YC&AC Pulse" ? "YCAC Pulse Reserves" : row.team }));
+  assert.throws(() => canonicalise(lookalike), /one YCAC Pulse row/);
+  assert.throws(() => canonicalise([...renamed, { ...renamed.find((row) => row.us), team: "YCAC Pulse" }]), /one YCAC Pulse row/);
+});
+
 test("refuses tables the shipped contract cannot represent", () => {
   // a point deduction breaks 3-1-0 — stop the run, never ship a red CI
   const deducted = parseStandings(fixture).map((row) => ({ ...row }));

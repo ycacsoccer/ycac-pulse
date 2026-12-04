@@ -16,12 +16,13 @@
 // renderer derives gf − ga so it cannot drift.
 const fs = require("fs");
 const path = require("path");
+const { norm } = require("./league.js");
 
 const PAGE_URL = "https://www.footyjapancompetitions.com/standings";
 const TARGET = path.join(__dirname, "standings.js");
 const COMPETITION = "TML Division 3";
 const DIVISION = "division-3"; // our division: us and every upcoming opponent
-const US = /ycac pulse/i;
+const US = norm("YCAC Pulse");
 
 const decode = (text) => text
   .replace(/<[^>]*>/g, " ")
@@ -97,7 +98,7 @@ function canonicalise(rows) {
     if (row.p !== row.w + row.d + row.l) throw new Error(`${row.team}: P (${row.p}) ≠ W+D+L — inspect the published table by hand`);
     if (row.pts !== row.w * 3 + row.d) throw new Error(`${row.team}: points (${row.pts}) ≠ 3×W+D — a deduction? handle this table by hand`);
   }
-  const us = rows.filter((row) => US.test(row.team));
+  const us = rows.filter((row) => norm(row.team) === US);
   if (us.length !== 1) throw new Error(`expected exactly one YCAC Pulse row, found ${us.length}`);
   us[0].us = true;
   const sorted = [...rows].sort((a, b) => (b.pts - a.pts) || ((b.gf - b.ga) - (a.gf - a.ga)) || a.team.localeCompare(b.team));
