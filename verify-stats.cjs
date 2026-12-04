@@ -1,8 +1,8 @@
 /* Verifies stats.js against the data in Supabase — the engine's regression
    snapshot (Phase 12 rewired this off gviz; the whole suite now reads one
    source of truth). The 4 Dec 2026 snapshot includes the confirmed 15 Nov
-   Jetro squad and the 21 Nov Albion result and scorers. The Albion squad is
-   not yet confirmed. The baseline excludes the confirmed 31 Oct squad's
+   Jetro squad and the 21 Nov Albion result, scorers and confirmed squad.
+   The baseline excludes the confirmed 31 Oct squad's
    appearances so those can be checked separately. Other live data changes
    still require a deliberate snapshot update.
    Usage: node verify-stats.cjs */
@@ -26,21 +26,21 @@ async function grab(table, query = "select=*") {
 }
 
 const EXPECTED = {
-  rows: { players: 46, matches: 17, appearances: 197, goals: 52 },
-  counts: { all: 15, tml: 8, friendly: 7, players: 46, used: 37 },
+  rows: { players: 46, matches: 17, appearances: 211, goals: 52 },
+  counts: { all: 15, tml: 8, friendly: 7, players: 46, used: 38 },
   players: {
-    rick: { tml: "6/8", friendly: "7/7", all: "13/15", tier: "core", reliability: 85 },
-    urabe: { tml: "6/8", friendly: "7/7", all: "13/15", tier: "core" },
-    hitoshi: { tml: "5/8", friendly: "6/7", all: "11/15", tier: "rotation" },
+    rick: { tml: "7/8", friendly: "7/7", all: "14/15", tier: "core", reliability: 93 },
+    urabe: { tml: "7/8", friendly: "7/7", all: "14/15", tier: "core" },
+    hitoshi: { tml: "6/8", friendly: "6/7", all: "12/15", tier: "core" },
     // Core is TML-only (>= 67% of TML matches): friendly attendance never demotes.
     sun: { tml: "4/8", friendly: "2/7", all: "6/15", tier: "rotation" },
     kouhei: { tml: "3/8", friendly: "2/7", all: "5/15", tier: "rotation" },
     yuto: { tml: "0/8", friendly: "7/7", all: "7/15", tier: "depth" },
-    masashi: { tml: "6/8", friendly: "1/7", all: "7/15", tier: "core" },
+    masashi: { tml: "7/8", friendly: "1/7", all: "8/15", tier: "core" },
     liu_hantang: { tml: "1/8", friendly: "0/7", all: "1/15", tier: "depth" }, // added 06 Oct (first TML appearance)
     ryuji: { tier: "inactive" },
     micah: { tier: "inactive" },
-    ryuichi_shiba: { tml: "0/8", friendly: "0/7", all: "0/15", tier: "inactive" },
+    ryuichi_shiba: { tml: "1/8", friendly: "0/7", all: "1/15", tier: "depth" },
     ito_taiyo: { tml: "1/8", friendly: "0/7", all: "1/15", tier: "depth" },
   },
 };
@@ -86,6 +86,11 @@ async function main() {
   check("15 Nov scorer", goals.filter((goal) => goal.match_id === "m008").map((goal) => goal.scorer_id).sort().join(","), "ryoga");
   check("21 Nov result", albion ? `${albion.ycac_goals}–${albion.opponent_goals}` : "MISSING", "5–0");
   check("21 Nov scorers", goals.filter((goal) => goal.match_id === "m009").map((goal) => goal.scorer_id).sort().join(","), "jude,kosei,masashi,mo,rick");
+  check("21 Nov squad confirmed", Boolean(albion?.squad_confirmed_at), true);
+  const albionApps = appearances.filter((row) => row.match_id === "m009");
+  check("21 Nov starting XI", albionApps.filter((row) => row.role === "starter").map((row) => row.player_id).sort().join(","),
+    "hiramatsu,hitoshi,jude,kosei,masashi,rick,ryuichi_shiba,shinnosuke,shouchi,umit,urabe");
+  check("21 Nov substitutes who played", albionApps.filter((row) => row.role === "sub").map((row) => row.player_id).sort().join(","), "chevy,hubert,mo");
   check("15 Nov squad confirmed", jetroConfirmed, true);
   if (jetroConfirmed) {
     const groups = new Set(jetroSquad.map((row) => row.saved_squad_id));
