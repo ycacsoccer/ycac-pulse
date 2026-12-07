@@ -1,6 +1,7 @@
 /* Copy-ready BAND descriptions. Bilingual and independent of the UI language;
    drafts never post to BAND or write to the match database. */
 (() => {
+  const matchPolicy = typeof module !== "undefined" && module.exports ? require("./match-policy.js") : window.YCACMatchPolicy;
   const TBC = "未定 / TBC";
   const weekdaysJA = ["日", "月", "火", "水", "木", "金", "土"];
   const weekdaysEN = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
@@ -59,6 +60,8 @@
     const times = schedule(match.kickoff);
     const { ja: competitionJA, en: competitionEN } = competitionNames(match.competition);
     const competition = `${competitionJA} / ${competitionEN}`;
+    const { student, nonStudent } = matchPolicy.nonMemberRates(match);
+    const fee = (amount, suffix) => amount === null ? TBC : `${amount.toLocaleString("en-US")}${suffix}`;
     const title = (ja, en) => `${competitionJA} vs ${match.opponent || TBC} [${ja}] / ${competitionEN} vs ${match.opponent || TBC} [${en}]`;
     const deadlines = { standard: standardDeadline(match.date), priority: priorityDeadline(match.date) };
     const alerts = {
@@ -99,10 +102,10 @@ If you don't have your own kit, a YC&AC kit can be provided. Please bring boots 
 
 💴 参加費 / Participation Fee
 
-YC&AC非会員：1,000円
+YC&AC非会員の参加費：学生 ${fee(student, "円")}／学生以外 ${fee(nonStudent, "円")}
 30分以上の出場時間を確保できない場合は、参加費を免除します。
 
-Non-YC&AC Member: 1,000 JPY
+Non-YC&AC members: students ${fee(student, " JPY")}; non-students ${fee(nonStudent, " JPY")}.
 If we are unable to arrange 30 minutes or more of playing time, the participation fee will be waived.
 
 ━━━━━━━━━━━━━━

@@ -53,14 +53,17 @@ The plan (10 requirements mapped to screens) and the reasoning behind it live in
 1. Create a free account at [supabase.com](https://supabase.com) and a new project (any name/region).
 2. In the dashboard open **SQL Editor** → paste the contents of each file in `supabase/migrations/`
    in filename order — `0001_init.sql` (fresh projects only), then `0002_injuries.sql`,
-   `0003_player_age_band.sql`, `0004_public_access.sql`, `0005_confirmed_squads.sql` and
-   `0006_player_membership.sql` — → **Run**.
+   `0003_player_age_band.sql`, `0004_public_access.sql`, `0005_confirmed_squads.sql`,
+   `0006_player_membership.sql` and `0007_match_participation.sql` — → **Run**.
    (`0002` is idempotent — safe to re-run — and ends with a `select` that reports `injuries ready / 4`.)
    (`0003` is also idempotent and must be applied before age groups can be saved from a player page.)
    (`0004` is idempotent too — it opens every site table to public view + write and leaves only
    `coach_roster` locked.)
    (`0006` adds nullable YC&AC membership status without classifying any existing player;
    apply it before saving membership from a profile.)
+   (`0007` adds student status and official-match status. It marks existing TML matches
+   official and friendlies non-official; edit either classification in Admin → Matches.
+   Student status starts as unknown and can be set on each player’s profile.)
    (Or install the Supabase CLI and run `supabase db push` from this folder.)
 3. **Authentication → Users → Add user** (tick *Auto confirm*), optionally once:
    - your **coach account** — your own email. Since the access flip every page and write works

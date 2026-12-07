@@ -1,7 +1,7 @@
 /* YC&AC Pulse — player grid (Phase 6, requirement 5).
    Public page: player CARDS (wave 17) — photo, shirt/position, tier + injury
    badge, TML/Friendly apps + appearance rate + goals + assists — filtered by
-   position group / tier / club membership / name.
+   position group / tier / club membership / student status / name.
    Tiers come from stats.js (TML-first rules); no session needed. */
 (() => {
   const t = (key, vars) => (window.YCACI18n ? YCACI18n.t(key, vars) : key);
@@ -27,10 +27,12 @@
 
   function visible() {
     const membersOnly = $("membership-filter").value === "members";
+    const student = $("student-filter").value;
     return state.entries.filter((entry) =>
       (state.position === "ALL" || entry.position_group === state.position)
       && (state.tier === "ALL" || entry.tier === state.tier)
       && (!membersOnly || entry.is_ycac_member === true)
+      && (!student || student === String(entry.is_student ?? "unknown"))
       && (!state.query || String(entry.display_name).toLowerCase().includes(state.query)));
   }
 
@@ -70,6 +72,7 @@
         <span class="pc-badges">
           <span class="tier-badge chip-${entry.tier}">${TIER_EMOJI[entry.tier]} ${esc(t(TIER_KEYS[entry.tier]))}</span>
           ${entry.is_ycac_member === true ? `<span class="membership-badge">${esc(t("membershipYes"))}</span>` : ""}
+          ${entry.is_student === true ? `<span class="membership-badge">${esc(t("studentYes"))}</span>` : ""}
           ${ageBadge(entry)}
           ${state.injured.has(entry.id) ? `<span class="injured-badge">${esc(t("injuredBadge"))}</span>` : ""}
         </span>
@@ -97,9 +100,9 @@
   }
 
   (async () => {
-    $("membership-filter").addEventListener("change", () => {
-      if (state.season) renderGrid();
-    });
+    for (const filter of ["membership-filter", "student-filter"]) {
+      $(filter).addEventListener("change", () => { if (state.season) renderGrid(); });
+    }
     $("players-search").addEventListener("input", (event) => {
       state.query = event.target.value.trim().toLowerCase();
       if (state.season) renderGrid();

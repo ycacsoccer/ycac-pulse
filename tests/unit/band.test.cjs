@@ -28,7 +28,7 @@ test("BAND drafts match the supplied bilingual match details and relative timing
 
 test("STANDARD alone includes the fee/waiver and waiting-list policy; Priority targets members and starting GK", () => {
   const { standard, priority } = generate(match);
-  assert.match(standard, /Non-YC&AC Member: 1,000 JPY/);
+  assert.match(standard, /Non-YC&AC members: students 500 JPY; non-students 1,000 JPY/);
   assert.match(standard, /30 minutes or more of playing time, the participation fee will be waived/);
   assert.match(standard, /===== STANDARD Sign-Up \/ STANDARD サインアップ =====/);
   assert.match(standard, /先着順 \/ First-come, first-served/);
@@ -43,6 +43,12 @@ test("STANDARD alone includes the fee/waiver and waiting-list policy; Priority t
     assert.match(text, /Fri, 16 Oct 2026 · 21:00 JST/);
     assert.doesNotMatch(text, /2 weeks|2週間|17 Oct 2026/);
   }
+});
+
+test("the BAND fee follows the saved match type rather than the competition label", () => {
+  assert.match(generate({ ...match, is_official: false }).standard, /students 500 JPY; non-students 500 JPY/);
+  assert.match(generate({ ...match, competition: "Friendly Match", is_official: true }).standard, /students 500 JPY; non-students 1,000 JPY/);
+  assert.match(generate({}).standard, /students 500 JPY; non-students 未定 \/ TBC/);
 });
 
 test("event titles use the exact bilingual STANDARD and Priority naming", () => {

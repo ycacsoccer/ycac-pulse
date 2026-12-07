@@ -119,6 +119,14 @@
       <div class="bento">
         <section id="fixtures-section" class="panel b-fixtures">
           <div class="section-heading"><div><p class="eyebrow" data-i18n="upcoming">Upcoming</p><h2 data-i18n="fixtures">Next Matches</h2></div></div>
+          <label class="filter-row match-type-filter"><span class="filter-label" data-i18n="matchTypeFilter">Filter fixtures and results</span>
+            <select id="match-type-filter" class="filter-select" aria-controls="fixtures tml-results friendly-results">
+              <option value="" data-i18n="filterAll">All</option>
+              <option value="true" data-i18n="matchTypeOfficial">Official league match</option>
+              <option value="false" data-i18n="matchTypeUnofficial">Non-official match</option>
+              <option value="unknown" data-i18n="matchTypeUnknown">Match type unknown</option>
+            </select>
+          </label>
           <div id="fixtures" class="fixtures"></div>
         </section>
 
@@ -224,6 +232,7 @@
     <script src="i18n.js"></script>
     <script src="data.js"></script>
     <script src="stats.js"></script>
+    <script src="match-policy.js"></script>
     <script src="agebands.js"></script>
     <script src="charts.js"></script>
     <script src="standings.js"></script>

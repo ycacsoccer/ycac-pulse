@@ -181,6 +181,12 @@
       m.home_away ? esc(t(m.home_away === "home" ? "adminHome" : "adminAway")) : "",
       countdown,
     ].filter(Boolean).join(" · ");
+    const fees = YCACMatchPolicy.nonMemberRates(m);
+    const yen = (amount) => amount === null ? t("matchFeeTbc") : `¥${amount.toLocaleString("en-US")}`;
+    const feeDetails = final ? "" : `<p class="match-fee-policy">
+      ${esc(t("matchFeeTitle"))}: ${esc(t("matchFeeStudent", { fee: yen(fees.student) }))} ·
+      ${esc(t("matchFeeNonStudent", { fee: yen(fees.nonStudent) }))}<br />
+      <small>${esc(t("matchFeeWaiver"))}</small></p>`;
     // wave 35 — step to the neighbouring fixture or result (chronological)
     const ordered = state.allMatches.filter((row) => row && row.date).sort((a, b) => String(a.date).localeCompare(String(b.date)));
     const at = ordered.findIndex((row) => row.id === m.id);
@@ -195,7 +201,8 @@
       <p class="eyebrow">${esc(m.competition)}</p>
       <h1>${score}</h1>
       <p class="match-meta">${meta}</p>
-      <span class="badge">${esc(t(final ? "results" : "upcoming"))}</span>${nav}`;
+      <span class="badge">${esc(t(final ? "results" : "upcoming"))}</span>
+      <span class="badge">${esc(t(YCACMatchPolicy.statusKey(m)))}</span>${feeDetails}${nav}`;
   }
 
   function renderLineup() {
@@ -607,11 +614,13 @@
       <p id="signup-notice" class="signup-notice" aria-live="polite"></p>` : "";
     const chip = (signup) => {
       const p = signup.players || {};
+      const fee = editable && signup.status === "confirmed"
+        ? YCACMatchPolicy.participationFee(state.playersById.get(signup.player_id), state.match) : null;
       const controls = editable ? `
         <select class="sc-status" data-signup-status="${esc(signup.player_id)}" aria-label="${esc(t("signupStatus"))}">${options(signup.status)}</select>
         <button class="sc-drop" type="button" data-signup-drop="${esc(signup.player_id)}" aria-label="${esc(`${t("injuryRemove")} ${p.display_name || signup.player_id}`)}">&times;</button>` : "";
       return `<span class="signup-chip">
-        ${photoCell(p)}<span>${esc(p.display_name || signup.player_id)}</span>
+        ${photoCell(p)}<span>${esc(p.display_name || signup.player_id)}${fee === null ? "" : ` <small class="signup-fee">${esc(t("matchFeeStandard", { fee: `¥${fee.toLocaleString("en-US")}` }))}</small>`}</span>
         ${controls}
       </span>`;
     };

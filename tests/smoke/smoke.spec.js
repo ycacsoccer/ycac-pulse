@@ -40,6 +40,7 @@ test("index renders live data with charts, KPIs and no attendance surface", asyn
   await page.goto("./");
   await expect(page.locator("#season-record")).toContainText(/\d+–\d+–\d+/); // wave 23: unified band
   await expect(page.locator("#matchday .md-card").first()).toBeVisible(); // wave 23: matchday-first hero
+  await expect(page.locator("#match-type-filter")).toBeVisible();
   await expect(page.locator("#perf-tml-trend svg.trend-svg").first()).toBeVisible();
   await expect(page.locator("#perf-tml-kpi .kpi")).toHaveCount(3); // wave 21: attendance tile gone
   await expect(page.locator(".attendance-panel, #attendance-search")).toHaveCount(0);
@@ -64,6 +65,7 @@ test("players grid and a real profile render from live data", async ({ page }) =
   const errors = watchErrors(page);
   await page.goto("./players.html");
   await expect(page.locator(".player-card").first()).toBeVisible();
+  await expect(page.locator("#student-filter")).toBeVisible();
   expect(await page.locator(".player-card").count()).toBeGreaterThan(3);
   await expect(page.locator(".player-card").first().locator(".pc-split")).toHaveCount(2);
   await expect(page.locator(".player-card").first()).toContainText(/\d+%/);
@@ -76,6 +78,7 @@ test("players grid and a real profile render from live data", async ({ page }) =
   const membership = page.locator("#membership-status");
   await expect(membership).toContainText("Membership status is public and can be edited by anyone.");
   await expect(membership.locator("#membership-select")).toBeVisible();
+  await expect(page.locator("#student-select")).toBeEnabled();
   const injury = page.locator("#injury-status");
   await expect(injury).toContainText("Injury details are public and can be edited by anyone.");
   await expect(injury.getByRole("button", { name: /^(Record|Edit) injury$/ })).toBeVisible();
@@ -95,6 +98,7 @@ test("a live fixture detail opens every panel for anonymous visitors", async ({ 
   await page.goto("./match.html?id=m006");
   await expect(page).toHaveURL(/match\.html\?id=m006/);
   await expect(page.locator("#match-hero")).toContainText("Corinthians Harbour FC");
+  await expect(page.locator("#match-hero")).toContainText(/Official league match|Non-official match/);
   await expect(page.locator("#signups-panel")).toBeVisible(); // wave 33: public reads signups/match_notes
   await expect(page.locator("#notes-panel")).toBeVisible();
   await expect(page.locator("#social-panel")).toBeVisible();

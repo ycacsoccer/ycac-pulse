@@ -42,6 +42,7 @@ require("./config.js");
 require("./data.js");
 global.YCACData = window.YCACData;
 global.YCACStats = require("./stats.js");
+global.YCACMatchPolicy = require("./match-policy.js");
 require("./agebands.js");
 global.YCACAgeBands = window.YCACAgeBands;
 require("./charts.js");

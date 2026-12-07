@@ -21,6 +21,14 @@ const DENY_BODY = JSON.stringify({ message: "E2E mock: request outside the publi
 
 const clone = (rows) => JSON.parse(JSON.stringify(rows));
 
+function matchesFilters(row, params, fields) {
+  return fields.every((field) => {
+    const filter = params.get(field);
+    if (filter === "is.null") return row[field] === null;
+    return !filter?.startsWith("eq.") || String(row[field]) === filter.slice(3);
+  });
+}
+
 /* `or=(scorer_id.eq.p-chr,assist_id.eq.p-chr)` → rows matching ANY clause. */
 function applyOr(rows, expression) {
   const clauses = String(expression).replace(/^\(|\)$/g, "").split(",").map((clause) => {
@@ -96,18 +104,24 @@ async function mockSupabase(page, options = {}) {
     if (table === "players" && options.mutablePlayers) {
       const method = route.request().method();
       const json = (status, body) => route.fulfill({ status, contentType: "application/json", body: JSON.stringify(body) });
-      const filter = url.searchParams.get("id");
-      const membership = url.searchParams.get("is_ycac_member");
-      const rows = store.players.filter((row) => {
-        if (filter?.startsWith("eq.") && row.id !== filter.slice(3)) return false;
-        if (membership === "is.null" && row.is_ycac_member !== null) return false;
-        if (membership?.startsWith("eq.") && String(row.is_ycac_member) !== membership.slice(3)) return false;
-        return true;
-      });
+      const rows = store.players.filter((row) => matchesFilters(row, url.searchParams, ["id", "is_ycac_member", "is_student"]));
       if (method === "PATCH") {
         const patch = route.request().postDataJSON() || {};
         rows.forEach((row) => Object.assign(row, patch));
       }
+      return json(200, rows);
+    }
+
+    if (table === "matches" && options.mutableMatches) {
+      const method = route.request().method();
+      const json = (status, body) => route.fulfill({ status, contentType: "application/json", body: JSON.stringify(body) });
+      if (method === "POST") {
+        const rows = route.request().postDataJSON();
+        store.matches.push(...rows);
+        return json(201, rows);
+      }
+      const rows = store.matches.filter((row) => matchesFilters(row, url.searchParams, ["id", "is_official"]));
+      if (method === "PATCH") rows.forEach((row) => Object.assign(row, route.request().postDataJSON()));
       return json(200, rows);
     }
 

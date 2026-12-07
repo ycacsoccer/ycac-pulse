@@ -164,6 +164,7 @@ main { max-width: 1240px; margin: 0 auto; padding: 0 1.25rem 4rem; }.hero { disp
 .filter-chip:hover { border-color: var(--navy); }
 .filter-chip.active { color: white !important; background: var(--navy); border-color: var(--navy); }
 .filter-select { min-height: 34px; padding: .35rem .55rem; color: var(--navy); background: white; border: 1px solid var(--line); font: 700 .72rem 'DM Sans', Arial, sans-serif; }
+.match-type-filter { margin-bottom: .8rem; }
 .players-count { margin: 0; color: var(--muted); font-size: .72rem; font-weight: 700; }
 /* wave 23 — denser horizontal cards: photo left, facts right, totals on a
    divider row; wider min column so rows fill the content width. */
@@ -355,6 +356,8 @@ main { max-width: 1240px; margin: 0 auto; padding: 0 1.25rem 4rem; }.hero { disp
 .signup-chips { display: flex; flex-wrap: wrap; gap: .5rem 1rem; }
 .signup-chip { display: flex; align-items: center; gap: .5rem; color: var(--navy); font-size: .8rem; font-weight: 700; text-decoration: none; }
 .signup-chip:hover span { color: var(--gold); }
+.signup-fee { font-weight: 500; white-space: normal; }
+.match-fee-policy { margin: .75rem 0 0; font-size: .85rem; }
 .sg-confirmed { border-left-color: #2f9e63; }
 .sg-waitlist { border-left-color: var(--gold); }
 .sg-declined { border-left-color: #c44545; }

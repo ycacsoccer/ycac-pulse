@@ -43,6 +43,15 @@
             <option value="members" data-i18n="membershipMembersOnly">YC&amp;AC members only</option>
           </select>
         </div>
+        <div class="filter-row">
+          <label class="filter-label" for="student-filter" data-i18n="studentLabel">Student status</label>
+          <select id="student-filter" class="filter-select">
+            <option value="" data-i18n="filterAll">All</option>
+            <option value="true" data-i18n="studentYes">Student</option>
+            <option value="false" data-i18n="studentNo">Non-student</option>
+            <option value="unknown" data-i18n="membershipUnknown">Unknown</option>
+          </select>
+        </div>
         <p id="players-count" class="players-count" aria-live="polite"></p>
       </section>
 

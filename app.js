@@ -83,13 +83,13 @@ function renderMatchday(fixtures, finals) {
   const cards = [];
   if (next) {
     const signups = `${next.standard_signup_url ? `<a href="${esc(next.standard_signup_url)}" target="_blank" rel="noreferrer">${t("standardSignup")}</a>` : ""}${next.priority_signup_url ? `<a href="${esc(next.priority_signup_url)}" target="_blank" rel="noreferrer">${t("prioritySignup")}</a>` : ""}`;
-    cards.push(`<article class="md-card"><p class="eyebrow">${esc(t("mdNextMatch"))}</p><div class="md-line"><span class="md-date">${formatDate(next.date)}</span><span class="md-kickoff">${esc(next.kickoff || "TBC")}<small>${esc(t("kickoff"))}</small></span></div><div class="md-opponent"><a href="match.html?id=${encodeURIComponent(next.id)}">${esc(t("versus"))} ${esc(next.opponent)}</a></div><div class="md-meta">${esc(competitionLabel(next))}${next.venue ? ` · ${esc(next.venue)}` : ""}</div>${signups ? `<div class="fixture-actions">${signups}</div>` : ""}</article>`);
+    cards.push(`<article class="md-card"><p class="eyebrow">${esc(t("mdNextMatch"))}</p><div class="md-line"><span class="md-date">${formatDate(next.date)}</span><span class="md-kickoff">${esc(next.kickoff || "TBC")}<small>${esc(t("kickoff"))}</small></span></div><div class="md-opponent"><a href="match.html?id=${encodeURIComponent(next.id)}">${esc(t("versus"))} ${esc(next.opponent)}</a></div><div class="md-meta">${esc(competitionLabel(next))} · ${esc(t(YCACMatchPolicy.statusKey(next)))}${next.venue ? ` · ${esc(next.venue)}` : ""}</div>${signups ? `<div class="fixture-actions">${signups}</div>` : ""}</article>`);
   }
   if (last) {
     const gf = Number(last.ycac_goals), ga = Number(last.opponent_goals);
     const outcome = gf > ga ? "win" : gf === ga ? "draw" : "loss";
     const letter = outcome === "win" ? t("vizWin") : outcome === "draw" ? t("vizDraw") : t("vizLoss");
-    cards.push(`<article class="md-card"><p class="eyebrow">${esc(t("mdLastResult"))}</p><div class="md-line"><span class="result-badge ${outcome}">${esc(letter)}</span><strong class="md-score">${gf}–${ga}</strong><span class="md-opponent"><a href="match.html?id=${encodeURIComponent(last.id)}">${esc(t("versus"))} ${esc(last.opponent)}</a></span></div><div class="md-meta">${formatDate(last.date)} · ${esc(competitionLabel(last))}</div></article>`);
+    cards.push(`<article class="md-card"><p class="eyebrow">${esc(t("mdLastResult"))}</p><div class="md-line"><span class="result-badge ${outcome}">${esc(letter)}</span><strong class="md-score">${gf}–${ga}</strong><span class="md-opponent"><a href="match.html?id=${encodeURIComponent(last.id)}">${esc(t("versus"))} ${esc(last.opponent)}</a></span></div><div class="md-meta">${formatDate(last.date)} · ${esc(competitionLabel(last))} · ${esc(t(YCACMatchPolicy.statusKey(last)))}</div></article>`);
   }
   box.innerHTML = cards.join("") || `<div class="hero-note"><span>${esc(t("officialTeam"))}</span><strong>${esc(t("heroNote"))}</strong></div>`;
 }
@@ -100,6 +100,37 @@ function photoCell(player) {
   return `<span class="avatar">${initials}<img src="${esc(YCACData.publicUrl(player.photo_path))}" alt="" loading="lazy" onerror="this.remove()" /></span>`;
 }
 
+function renderMatchLists(fixtures, tmlMatches, friendlyMatches) {
+  const selection = document.querySelector("#match-type-filter").value;
+  const included = (match) => !selection || selection === String(YCACMatchPolicy.officialStatus(match) ?? "unknown");
+  const empty = document.querySelector("#empty-state").innerHTML;
+  document.querySelector("#fixtures").innerHTML = fixtures.filter(included).map((match) => {
+    const signups = [
+      [match.standard_signup_url, "standardSignup"], [match.priority_signup_url, "prioritySignup"],
+    ].filter(([url]) => url).map(([url, label]) => `<a href="${esc(url)}" target="_blank" rel="noreferrer">${t(label)}</a>`).join("");
+    return `<div class="fixture"><div class="fixture-date">${formatDate(match.date)}</div>
+      <div><div class="fixture-opponent"><a href="match.html?id=${encodeURIComponent(match.id)}">${t("versus")} ${esc(match.opponent)}</a></div>
+      <div class="fixture-meta">${esc(competitionLabel(match))} · ${esc(t(YCACMatchPolicy.statusKey(match)))}${match.venue ? ` · ${esc(match.venue)}` : ""}</div>
+      ${signups ? `<div class="fixture-actions">${signups}</div>` : ""}</div>
+      <div class="fixture-time">${esc(match.kickoff || "TBC")}<br /><small>${t("kickoff")}</small></div></div>`;
+  }).join("") || empty;
+
+  const renderResults = (target, matches) => {
+    document.querySelector(target).innerHTML = matches.filter(included).map((match) => {
+      const gf = Number(match.ycac_goals), ga = Number(match.opponent_goals);
+      const outcome = gf > ga ? "win" : gf === ga ? "draw" : "loss";
+      const letter = outcome === "win" ? t("vizWin") : outcome === "draw" ? t("vizDraw") : t("vizLoss");
+      const chip = match.competition === "Friendly Match" ? `<span class="comp-chip friendly">${esc(t("vizFriendly"))}</span>` : `<span class="comp-chip tml">TML</span>`;
+      return `<a class="match" href="match.html?id=${encodeURIComponent(match.id)}"><div class="match-date">${formatDate(match.date)}</div>
+        <div><div class="match-opponent">${t("versus")} ${esc(match.opponent)}</div>
+        <div class="match-meta">${chip}${esc(t(YCACMatchPolicy.statusKey(match)))}${match.venue ? ` · ${esc(match.venue)}` : ""}</div></div>
+        <div class="match-end"><span class="result-badge ${outcome}">${esc(letter)}</span><span class="match-score ${outcome}">${gf}–${ga}</span></div></a>`;
+    }).join("") || empty;
+  };
+  renderResults("#tml-results", tmlMatches);
+  renderResults("#friendly-results", friendlyMatches);
+}
+
 function render(data) {
   const players = new Map(data.players.filter((player) => player.active !== false).map((player) => [player.id, player]));
   const tmlMatches = data.matches.filter((match) => match.competition === "TML Division 3" && YCACStats.isFinal(match)).sort((a, b) => b.date.localeCompare(a.date));
@@ -108,7 +139,7 @@ function render(data) {
   // Wave 23: one segmented band — three lens snapshots, repainted by paintBand().
   const allFinals = [...tmlMatches, ...friendlyMatches].sort((a, b) => b.date.localeCompare(a.date));
   lensStats = { tml: statSnapshot(tmlMatches), friendly: statSnapshot(friendlyMatches), all: statSnapshot(allFinals) };
-  lensMatches = { tml: tmlMatches, friendly: friendlyMatches, all: allFinals };
+  lensMatches = { tml: tmlMatches, friendly: friendlyMatches, all: allFinals, fixtures };
   paintBand();
   renderMatchday(fixtures, allFinals);
   const friendlyLabel = t("friendlyMatches");
@@ -171,10 +202,7 @@ function render(data) {
   // Wave 24: goal-timing histogram (goals.minute) + season trajectory (cumulative GD).
   document.querySelector("#timing-chart").innerHTML = YCACCharts.timingSVG(data.goals) || document.querySelector("#empty-state").innerHTML;
   document.querySelector("#trajectory-chart").innerHTML = YCACCharts.trajectorySVG(allFinals, { labels: { dateFmt: formatDate } }) || document.querySelector("#empty-state").innerHTML;
-  document.querySelector("#fixtures").innerHTML = fixtures.map((match) => { const signups = `${match.standard_signup_url ? `<a href="${esc(match.standard_signup_url)}" target="_blank" rel="noreferrer">${t("standardSignup")}</a>` : ""}${match.priority_signup_url ? `<a href="${esc(match.priority_signup_url)}" target="_blank" rel="noreferrer">${t("prioritySignup")}</a>` : ""}`; return `<div class="fixture"><div class="fixture-date">${formatDate(match.date)}</div><div><div class="fixture-opponent"><a href="match.html?id=${encodeURIComponent(match.id)}">${t("versus")} ${esc(match.opponent)}</a></div><div class="fixture-meta">${esc(competitionLabel(match))}${match.venue ? ` · ${esc(match.venue)}` : ""}</div>${signups ? `<div class="fixture-actions">${signups}</div>` : ""}</div><div class="fixture-time">${esc(match.kickoff || "TBC")}<br /><small>${t("kickoff")}</small></div></div>`; }).join("") || document.querySelector("#empty-state").innerHTML;
-  // Results rows — W/D/L badge + score, competition chip under the opponent.
-  const renderResults = (target, matches) => { document.querySelector(target).innerHTML = matches.map((match) => { const gf = Number(match.ycac_goals), ga = Number(match.opponent_goals); const outcome = gf > ga ? "win" : gf === ga ? "draw" : "loss"; const letter = outcome === "win" ? t("vizWin") : outcome === "draw" ? t("vizDraw") : t("vizLoss"); const chip = match.competition === "Friendly Match" ? `<span class="comp-chip friendly">${esc(t("vizFriendly"))}</span>` : `<span class="comp-chip tml">TML</span>`; return `<a class="match" href="match.html?id=${encodeURIComponent(match.id)}"><div class="match-date">${formatDate(match.date)}</div><div><div class="match-opponent">${t("versus")} ${esc(match.opponent)}</div><div class="match-meta">${chip}${match.venue ? esc(match.venue) : ""}</div></div><div class="match-end"><span class="result-badge ${outcome}">${esc(letter)}</span><span class="match-score ${outcome}">${gf}–${ga}</span></div></a>`; }).join("") || document.querySelector("#empty-state").innerHTML; };
-  renderResults("#tml-results", tmlMatches); renderResults("#friendly-results", friendlyMatches);
+  renderMatchLists(fixtures, tmlMatches, friendlyMatches);
   // Stable squad — the TML-core group, same engine as the coach dashboard (tiers = derived only).
   const season = YCACStats.computeSeason({ players: data.players, matches: data.matches, appearances: data.appearances, goals: data.goals });
   const core = YCACStats.ranked(season.tiers.core);
@@ -209,6 +237,12 @@ function render(data) {
 
 YCACI18n.apply(document);
 YCACI18n.onChange(() => { YCACI18n.apply(document); if (dashboardData) render(dashboardData); });
+document.querySelector("#match-type-filter").addEventListener("change", (event) => {
+  if (!dashboardData) return;
+  renderMatchLists(lensMatches.fixtures, lensMatches.tml, lensMatches.friendly);
+  const friendlyResults = document.querySelector("#friendly-results");
+  if (event.target.value && friendlyResults.querySelector(".match")) friendlyResults.closest("details").open = true;
+});
 (async () => {
   try {
     const [players, matches, appearances, goals, injuries] = await Promise.all([

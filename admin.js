@@ -27,7 +27,8 @@
     players: [], matches: [], appearances: [], goals: [], signups: [], notes: [], content: [], injuries: [],
     query: "",
     editingPlayer: null, // { mode: "create"|"edit", row }
-    editingMatch: null,  // { mode, row, lineup, goalsRows, originalLineup, originalGoals, search }
+    editingMatch: null,
+    officialAvailable: false,
     signupMatchId: "", signupsDraft: {},
     noteMatchId: "", injuryRemovalBusy: false, injuryRemovalBlocked: false,
   };
@@ -66,6 +67,9 @@
     ]);
     state.players = players;
     state.matches = matches;
+    state.officialAvailable = matches.length
+      ? Object.hasOwn(matches[0], "is_official")
+      : await YCACData.select("matches", "select=is_official&limit=0").then(() => true, () => false);
     state.appearances = appearances;
     state.goals = goals;
     state.signups = signups;
@@ -328,7 +332,7 @@
     const apps = state.appearances.filter((app) => app.match_id === match.id).length;
     const score = played(match) ? `${match.ycac_goals}–${match.opponent_goals}` : "–";
     return `<div class="admin-row">
-      <div class="ar-id"><strong>${esc(formatDate(match.date))}</strong><small>${compShort(match)} · ${esc(t("versus"))} ${esc(match.opponent)} · ${score} · ${apps} ${esc(t("statApps")).toLowerCase()}</small></div>
+      <div class="ar-id"><strong>${esc(formatDate(match.date))}</strong><small>${compShort(match)} · ${esc(t(YCACMatchPolicy.statusKey(match)))} · ${esc(t("versus"))} ${esc(match.opponent)} · ${score} · ${apps} ${esc(t("statApps")).toLowerCase()}</small></div>
       <span class="badge ${played(match) ? "a-active" : "a-inactive"}">${esc(played(match) ? t("results") : t("upcoming"))}</span>
       <div class="ar-actions">
         <button class="quiet-button small" type="button" data-action="edit-match" data-id="${esc(match.id)}">${esc(t("adminEdit"))}</button>
@@ -361,10 +365,13 @@
       : [];
     state.editingMatch = {
       mode, row, lineup, goalsRows, search: "",
+      originalOfficial: source?.is_official,
+      officialTouched: false,
       suggestedId: mode === "create" ? row.id : null,
       originalLineup: JSON.parse(JSON.stringify(lineup)),
       originalGoals: JSON.parse(JSON.stringify(goalsRows)),
     };
+    $("match-form").hidden = true;
     renderMatches();
   }
 
@@ -386,6 +393,9 @@
       ycac_goals: value("match-f-ycac") === "" ? null : Number(value("match-f-ycac")),
       opponent_goals: value("match-f-opp-goals") === "" ? null : Number(value("match-f-opp-goals")),
     };
+    if (state.officialAvailable && (d.officialTouched || d.mode === "create")) {
+      d.row.is_official = value("match-f-official") === "true";
+    }
   }
 
   function renderMatchForm() {
@@ -396,6 +406,7 @@
     form.hidden = false;
     const m = d.row;
     const lineupLocked = Boolean(m.squad_confirmed_at);
+    const official = YCACMatchPolicy.officialStatus(m);
     const option = (value, label, current) => `<option value="${esc(value)}"${current === value ? " selected" : ""}>${esc(label)}</option>`;
     form.innerHTML = `
       <div class="form-head"><h3>${esc(t(d.mode === "create" ? "adminNewMatch" : "adminEditMatch"))}</h3></div>
@@ -407,7 +418,13 @@
           <select id="match-f-competition">
             ${option("TML Division 3", t("lensTml"), m.competition)}
             ${option("Friendly Match", t("lensFriendly"), m.competition)}
-          </select></label>
+           </select></label>
+        <label class="field"><span>${esc(t("matchTypeLabel"))}</span>
+          <select id="match-f-official"${state.officialAvailable ? "" : " disabled"}>
+            ${official === null ? `<option value="" selected disabled>${esc(t("matchTypeUnknown"))}</option>` : ""}
+            ${option("true", t("matchTypeOfficial"), String(official))}
+            ${option("false", t("matchTypeUnofficial"), String(official))}
+          </select>${state.officialAvailable ? "" : `<small>${esc(t("matchTypeUnavailable"))}</small>`}</label>
         <label class="field"><span>${esc(t("pickerOpponent"))} *</span><input id="match-f-opp" value="${esc(m.opponent || "")}" /></label>
         <label class="field"><span>${esc(t("pickerVenue"))}</span><input id="match-f-venue" value="${esc(m.venue || "")}" /></label>
         <label class="field"><span>${esc(t("pickerKickoff"))}</span><input id="match-f-kickoff" value="${esc(m.kickoff || "")}" placeholder="14:00" /></label>
@@ -514,7 +531,15 @@
         const saved = await YCACData.insert("matches", [row]);
         state.matches.unshift(saved[0]);
       } else {
-        const updated = await YCACData.update("matches", row, `id=eq.${row.id}`);
+        const changesOfficial = d.officialTouched && row.is_official !== d.originalOfficial;
+        if (!changesOfficial) delete row.is_official;
+        const officialGuard = !changesOfficial ? "" : d.originalOfficial === null ? "&is_official=is.null" : `&is_official=eq.${d.originalOfficial}`;
+        const updated = await YCACData.update("matches", row, `id=eq.${row.id}${officialGuard}`);
+        if (changesOfficial && (updated?.length !== 1 || updated[0].is_official !== row.is_official)) {
+          setStatus(t("matchTypeSaveFail"), "fail");
+          return;
+        }
+        if (changesOfficial) d.originalOfficial = row.is_official;
         const stored = state.matches.find((match) => match.id === row.id);
         Object.assign(stored, updated?.[0] ?? row);
       }
@@ -896,6 +921,10 @@
     $("match-form").addEventListener("change", (event) => {
       const d = state.editingMatch;
       if (!d) return;
+      if (event.target.id === "match-f-official") d.officialTouched = true;
+      if (event.target.id === "match-f-competition" && d.mode === "create" && !d.officialTouched) {
+        $("match-f-official").value = String(YCACMatchPolicy.officialStatus({ competition: event.target.value }));
+      }
       if (event.target.id === "match-f-competition" && d.mode === "create"
         && $("match-f-id").value.trim() === d.suggestedId) {
         d.suggestedId = suggestMatchId(event.target.value); // id still untouched → keep prefix honest

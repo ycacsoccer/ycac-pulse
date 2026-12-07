@@ -3,7 +3,7 @@
    Public page: TML/Friendly hero summaries (apps, appearance rate, goals,
    assists), info, detailed TML/Friendly/All stats, positions, and a
    PERFORMANCE TIMELINE of every
-   final match — absences labelled — and goals. Club membership, injury status, photo upload, age band and the
+   final match — absences labelled — and goals. Club membership, student and injury status, photo upload, age band and the
    pitch-tap position editor (tap a slot to set the BEST position or toggle
    CAN-PLAY ones) are open to everyone — storage/table RLS allows it since
    migration 0004_public_access.sql. */
@@ -19,8 +19,10 @@
   // posEdit: coach position editor draft (wave 20) — posMode picks what a tap
   // means (set BEST vs toggle CAN-PLAY); posStatus is an i18n key or "".
   const AGE_BANDS = window.YCACAgeBands ? YCACAgeBands.ORDER : ["17-20", "20s", "30s", "40s", "50s"];
+  const PLAYER_FLAGS = { membership: "is_ycac_member", student: "is_student" };
+  const FLAG_VALUES = ["", "true", "false"];
   const state = { player: null, players: [], matches: [], appearances: [], goals: [], entry: null, injury: null,
-    membershipAvailable: false, membershipDraft: "", membershipStatus: "", membershipBusy: false, membershipBlocked: false,
+    flags: {},
     injuryLoad: "loading", injuryEdit: false, injuryDraft: null, injuryStatus: "", injuryBusy: false, injuryBlocked: false,
     ageStatus: "", posEdit: false, posMode: "best", posBest: "", posCapable: [], posStatus: "" };
 
@@ -33,9 +35,7 @@
   const ageLabel = (value) => window.YCACAgeBands ? YCACAgeBands.label(value) : value === "17-20" ? "17–20" : value || "";
   const ageClass = (value) => window.YCACAgeBands ? YCACAgeBands.className(value) : `age-${value}`;
   const ageStatusText = () => state.ageStatus === "saving" ? t("ageSaving") : state.ageStatus === "saved" ? t("ageSaved") : state.ageStatus === "fail" ? t("ageSaveFail") : "";
-  const validMembership = (row) => row && Object.prototype.hasOwnProperty.call(row, "is_ycac_member")
-    && [null, true, false].includes(row.is_ycac_member);
-  const membershipValue = (value) => value == null ? "" : String(value);
+  const validFlag = (row, column) => [null, true, false].includes(row?.[column]);
 
   async function readInjury() {
     const rows = await YCACData.select("injuries", `select=*&player_id=eq.${encodeURIComponent(id)}`);
@@ -58,8 +58,11 @@
     if (!player) return false;
 
     state.player = player;
-    state.membershipAvailable = Boolean(validMembership(player));
-    state.membershipDraft = membershipValue(player.is_ycac_member);
+    for (const [name, column] of Object.entries(PLAYER_FLAGS)) {
+      state.flags[name] = {
+        available: validFlag(player, column), draft: String(player[column] ?? ""), status: "", busy: false, blocked: false,
+      };
+    }
     state.players = players;
     state.matches = matches;
     state.appearances = appearances;
@@ -117,6 +120,7 @@
         <h1>${esc(player.display_name)}</h1>
         ${sub ? `<p class="profile-sub">${sub}</p>` : ""}
         <span id="profile-member-badge" class="membership-badge profile-member-badge"${player.is_ycac_member === true ? "" : " hidden"}>${esc(t("membershipYes"))}</span>
+        <span id="profile-student-badge" class="membership-badge profile-member-badge"${player.is_student === true ? "" : " hidden"}>${esc(t("studentYes"))}</span>
         <div class="profile-facts">
           ${facts.map(([label, value, cls]) => `<span${cls ? ` class="${esc(cls)}"` : ""}><small>${esc(label)}</small>${value}</span>`).join("")}
           <span><small>${esc(t("filterTier"))}</small><span class="tier-badge chip-${entry.tier}">${TIER_EMOJI[entry.tier]} ${esc(t(TIER_KEYS[entry.tier]))}</span></span>
@@ -154,86 +158,75 @@
     return `${parts.year}-${parts.month}-${parts.day}`;
   }
 
-  function renderMembership() {
-    $("profile-member-badge").hidden = state.player.is_ycac_member !== true;
-    const target = $("profile-membership-editor");
-    const note = `<p class="membership-note">${esc(t("membershipPublicNote"))}</p>`;
-    const statusKey = state.membershipStatus || (!state.membershipAvailable ? "membershipUnavailable" : "");
-    const isError = ["membershipUnavailable", "membershipLoadFail", "membershipSaveFail"].includes(statusKey);
-    const status = statusKey ? `<p class="membership-status${isError ? " is-error" : ""}" role="status" aria-live="polite">${esc(t(statusKey))}</p>` : "";
-    const disabled = state.membershipBusy ? " disabled" : "";
-    const reload = `<button class="quiet-button small" type="button" data-membership-action="reload"${disabled}>${esc(t(state.membershipAvailable ? "membershipDiscardReload" : "membershipReload"))}</button>`;
-    if (!state.membershipAvailable) {
+  function renderFlag(name) {
+    const flag = state.flags[name];
+    $(`profile-${name === "membership" ? "member" : name}-badge`).hidden = state.player[PLAYER_FLAGS[name]] !== true;
+    const target = $(`profile-${name}-editor`);
+    const note = `<p class="membership-note">${esc(t(`${name}PublicNote`))}</p>`;
+    const statusKey = flag.status || (!flag.available ? "Unavailable" : "");
+    const isError = ["Unavailable", "LoadFail", "SaveFail"].includes(statusKey);
+    const status = statusKey ? `<p class="membership-status${isError ? " is-error" : ""}" role="status" aria-live="polite">${esc(t(`${name}${statusKey}`))}</p>` : "";
+    const disabled = flag.busy ? " disabled" : "";
+    const reload = `<button class="quiet-button small" type="button" data-flag-reload${disabled}>${esc(t(`${name}${flag.available ? "DiscardReload" : "Reload"}`))}</button>`;
+    if (!flag.available) {
       target.innerHTML = `${note}${status}<div class="membership-actions">${reload}</div>`;
       return;
     }
-    const option = (value, label) => `<option value="${value}"${state.membershipDraft === value ? " selected" : ""}>${esc(t(label))}</option>`;
-    target.innerHTML = `${note}<form id="membership-form" class="membership-form">
-      <label class="field"><span>${esc(t("membershipLabel"))}</span><select id="membership-select" name="membership"${disabled}>
-        ${option("", "membershipUnknown")}${option("true", "membershipYes")}${option("false", "membershipNo")}
+    const option = (value, label) => `<option value="${value}"${flag.draft === value ? " selected" : ""}>${esc(t(label))}</option>`;
+    target.innerHTML = `${note}<form id="${name}-form" class="membership-form">
+      <label class="field"><span>${esc(t(`${name}Label`))}</span><select id="${name}-select" name="${name}"${disabled}>
+        ${option("", "membershipUnknown")}${option("true", `${name}Yes`)}${option("false", `${name}No`)}
       </select></label>
       <div class="membership-actions">
-        <button class="primary-button small" type="submit"${state.membershipBusy || state.membershipBlocked ? " disabled" : ""}>${esc(t("adminSave"))}</button>
-        ${state.membershipBlocked ? reload : ""}
+        <button class="primary-button small" type="submit"${flag.busy || flag.blocked ? " disabled" : ""}>${esc(t("adminSave"))}</button>
+        ${flag.blocked ? reload : ""}
       </div>
     </form>${status}`;
   }
 
-  async function saveMembership(event) {
+  async function saveFlag(event, name) {
     event.preventDefault();
-    if (!state.player || !state.membershipAvailable || state.membershipBusy || state.membershipBlocked) return;
-    const draft = state.membershipDraft;
-    if (!["", "true", "false"].includes(draft)) return;
+    const flag = state.flags[name];
+    if (!flag?.available || flag.busy || flag.blocked) return;
+    const draft = flag.draft;
     const value = draft === "" ? null : draft === "true";
-    const previous = state.player.is_ycac_member;
+    const column = PLAYER_FLAGS[name];
+    const previous = state.player[column];
     const filter = previous === null ? "is.null" : `eq.${previous}`;
-    state.membershipBusy = true;
-    state.membershipStatus = "membershipSaving";
-    renderMembership();
+    flag.busy = true;
+    flag.status = "Saving";
+    renderFlag(name);
     try {
-      const rows = await YCACData.update("players", { is_ycac_member: value },
-        `id=eq.${encodeURIComponent(id)}&is_ycac_member=${filter}`);
-      if (!Array.isArray(rows) || rows.length !== 1 || rows[0].id !== id
-          || !validMembership(rows[0]) || rows[0].is_ycac_member !== value) throw new Error("membership save could not be verified");
-      state.player.is_ycac_member = rows[0].is_ycac_member;
-      state.membershipStatus = "membershipSaved";
+      const rows = await YCACData.update("players", { [column]: value }, `id=eq.${encodeURIComponent(id)}&${column}=${filter}`);
+      if (rows?.length !== 1 || rows[0].id !== id || rows[0][column] !== value) throw new Error(`${name} save could not be verified`);
+      state.player[column] = value;
+      flag.status = "Saved";
     } catch (error) {
-      state.membershipBlocked = true;
-      state.membershipStatus = "membershipSaveFail";
+      flag.blocked = true;
+      flag.status = "SaveFail";
     } finally {
-      state.membershipBusy = false;
-      renderMembership();
+      flag.busy = false;
+      renderFlag(name);
     }
   }
 
-  async function reloadMembership() {
-    if (state.membershipBusy) return;
-    state.membershipBusy = true;
-    renderMembership();
+  async function reloadFlag(name) {
+    const flag = state.flags[name];
+    if (!flag || flag.busy) return;
+    const column = PLAYER_FLAGS[name];
+    flag.busy = true;
+    renderFlag(name);
     try {
-      const rows = await YCACData.select("players", `select=id,is_ycac_member&id=eq.${encodeURIComponent(id)}`);
-      if (!Array.isArray(rows) || rows.length !== 1 || rows[0].id !== id || !validMembership(rows[0])) throw new Error("membership read could not be verified");
-      state.player.is_ycac_member = rows[0].is_ycac_member;
-      state.membershipDraft = membershipValue(rows[0].is_ycac_member);
-      state.membershipAvailable = true;
-      state.membershipBlocked = false;
-      state.membershipStatus = "";
+      const rows = await YCACData.select("players", `select=id,${column}&id=eq.${encodeURIComponent(id)}`);
+      if (rows?.length !== 1 || rows[0].id !== id || !validFlag(rows[0], column)) throw new Error(`${name} read could not be verified`);
+      state.player[column] = rows[0][column];
+      Object.assign(flag, { draft: String(rows[0][column] ?? ""), available: true, blocked: false, status: "" });
     } catch (error) {
-      state.membershipStatus = "membershipLoadFail";
+      flag.status = "LoadFail";
     } finally {
-      state.membershipBusy = false;
-      renderMembership();
+      flag.busy = false;
+      renderFlag(name);
     }
-  }
-
-  function onMembershipChange(event) {
-    if (event.target.name === "membership" && ["", "true", "false"].includes(event.target.value)) {
-      state.membershipDraft = event.target.value;
-    }
-  }
-
-  function onMembershipClick(event) {
-    if (event.target.closest('[data-membership-action="reload"]')) reloadMembership();
   }
 
   function validInjuryDate(value) {
@@ -617,7 +610,7 @@
   function renderAll() {
     if (!state.player) return;
     renderHero();
-    renderMembership();
+    for (const name of Object.keys(PLAYER_FLAGS)) renderFlag(name);
     renderInjury();
     renderPositions();
     renderStats();
@@ -671,9 +664,16 @@
 
   (async () => {
     $("photo-input").addEventListener("change", uploadPhoto);
-    $("profile-membership-editor").addEventListener("change", onMembershipChange);
-    $("profile-membership-editor").addEventListener("click", onMembershipClick);
-    $("profile-membership-editor").addEventListener("submit", saveMembership);
+    for (const name of Object.keys(PLAYER_FLAGS)) {
+      const editor = $(`profile-${name}-editor`);
+      editor.addEventListener("change", (event) => {
+        if (event.target.name === name && FLAG_VALUES.includes(event.target.value)) state.flags[name].draft = event.target.value;
+      });
+      editor.addEventListener("click", (event) => {
+        if (event.target.closest("[data-flag-reload]")) reloadFlag(name);
+      });
+      editor.addEventListener("submit", (event) => saveFlag(event, name));
+    }
     $("profile-injury-editor").addEventListener("click", onInjuryClick);
     $("profile-injury-editor").addEventListener("input", onInjuryInput);
     $("profile-injury-editor").addEventListener("submit", saveInjury);
