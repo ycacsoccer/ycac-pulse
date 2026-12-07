@@ -10,7 +10,7 @@
 (() => {
   const fixtures = {
     competition: "TML Division 3",
-    updated: "2026-12-04",
+    updated: "2026-12-07",
     clubs: ["Albion Old Boys FC", "BFC Tokyo", "Corinthians Harbour FC", "F. Lions FC", "Inter Tokyo FC", "Jetro FC", "Kilimanjaro FC", "Saitama JETS FC", "Votty SC", "YC&AC Pulse"],
     results: [
       { date: "2026-08-23", home: "Jetro FC", away: "Kilimanjaro FC", hg: 4, ag: 1, venue: "BST Nagasawa Sports Ground", scorers: {"home":["Raito Yamamoto","Daichi Katsuno","Christopher Ray","Kenyu Konishi"],"away":[]}, yellowCards: {"home":["Kenyu Konishi","Jun Kamiya"],"away":[]} },
@@ -53,11 +53,11 @@
       { date: "2026-11-23", home: "Corinthians Harbour FC", away: "Votty SC", hg: 4, ag: 3, venue: "BST Nagasawa Sports Ground", scorers: {"home":[],"away":["Munenori Sakai","Shoma Kado","Yosuke Shimono"]}, yellowCards: {"home":[],"away":[]} },
       { date: "2026-11-28", home: "Inter Tokyo FC", away: "Votty SC", hg: 3, ag: 0, venue: "Fukuda Denshi Field", scorers: {"home":[],"away":[]}, yellowCards: {"home":[],"away":["Takumi Ishii"]} },
       { date: "2026-11-29", home: "Saitama JETS FC", away: "F. Lions FC", hg: 1, ag: 0, venue: "Redsland", scorers: {"home":["Shuhei Miyoshi"],"away":[]}, yellowCards: {"home":["Masashi Ogasawara"],"away":["Yuta Yagitani"]} },
+      { date: "2026-12-05", home: "Albion Old Boys FC", away: "Inter Tokyo FC", hg: 0, ag: 6, venue: "BST Nagasawa Sports Ground", scorers: {"home":[],"away":["Sho Jinkawa","Sho Jinkawa","Sho Jinkawa","Ramon Hirose","Takuma Osawa","Tamang Raman"]}, yellowCards: {"home":[],"away":[]} },
+      { date: "2026-12-06", home: "YC&AC Pulse", away: "BFC Tokyo", hg: 1, ag: 5, venue: "YC&AC", scorers: {"home":["Jude Mullaney"],"away":["Kai Watanabe","Michal Aurstad","Davi Azevedo","Ilhan Kaya","Rin Ooi"]}, yellowCards: {"home":[],"away":[]} },
     ],
     fixtures: [
-      { date: "2026-12-05", home: "Albion Old Boys FC", away: "Inter Tokyo FC", time: "18:50", venue: "BST Nagasawa Sports Ground" },
       { date: "2026-12-06", home: "F. Lions FC", away: "Corinthians Harbour FC", time: "19:15", venue: "Fukuda Denshi Field" },
-      { date: "2026-12-06", home: "YC&AC Pulse", away: "BFC Tokyo", time: "11:00", venue: "YC&AC" },
       { date: "2026-12-12", home: "Albion Old Boys FC", away: "F. Lions FC", time: "14:10", venue: "St. Mary's" },
       { date: "2026-12-13", home: "Saitama JETS FC", away: "Jetro FC", time: "12:15", venue: "Redsland" },
       { date: "2026-12-13", home: "YC&AC Pulse", away: "Votty SC", time: "11:00", venue: "YC&AC" },
