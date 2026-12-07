@@ -72,6 +72,8 @@ test("a completed match confirms only the substitutes who played and remains loc
   await expect(page.locator(`[data-played-sub="${picked[11].id}"]`)).toBeDisabled();
   await expect(page.locator("#match-lineup")).toContainText(picked[11].display_name);
   await expect(page.locator("#match-lineup")).not.toContainText(picked[12].display_name);
+  await expect(page.locator("#match-participation")).toContainText("confirmed appearance records");
+  await expect(page.locator("#match-participation .participation-row")).toHaveCount(12);
   const apps = api.store.appearances.filter((row) => row.match_id === "x1");
   expect(apps.filter((row) => row.role === "starter")).toHaveLength(11);
   expect(apps.filter((row) => row.role === "sub").map((row) => row.player_id)).toEqual([picked[11].id]);
@@ -95,6 +97,52 @@ test("a completed match confirms only the substitutes who played and remains loc
     expect(await fitsViewport(page)).toBe(true);
   }
   expect(errors).toEqual([]);
+});
+
+test("a played draft can use the full roster and its fee breakdown updates without confirmation", async ({ page }) => {
+  const inactive = fixtures.players.find((player) => player.active === false);
+  const roster = [...players, inactive].map((player) => {
+    if (player.id === picked[0].id) return { ...player, is_ycac_member: true };
+    if ([picked[1].id, picked[11].id, picked[12].id].includes(player.id)) return { ...player, is_ycac_member: false, is_student: false };
+    if ([picked[2].id, inactive.id].includes(player.id)) return { ...player, is_ycac_member: false, is_student: true };
+    return player;
+  });
+  const api = await setup(page, {
+    players: roster,
+    appearances: [...fixtures.appearances,
+      { match_id: "x1", player_id: picked[1].id, role: "starter", minutes: 30 },
+      { match_id: "x1", player_id: picked[11].id, role: "sub", minutes: 24 },
+    ],
+  });
+  await page.goto("/match.html?id=x1", { waitUntil: "domcontentloaded" });
+  await expect(page.locator("#squad-availability")).toHaveValue("");
+  await expect(page.locator("#squad-pitch .assigned")).toHaveCount(11);
+  const summary = page.locator("#match-participation");
+  const total = summary.locator(".kpi").filter({ hasText: "Expected fees" });
+  await expect(summary).toContainText("Provisional: draft starters");
+  await expect(summary.locator(".participation-row")).toHaveCount(12);
+  await expect(summary.locator(".kpi").filter({ hasText: "YC&AC members" })).toContainText("1 (8%)");
+  await expect(summary.locator(".kpi").filter({ hasText: "Non-members" })).toContainText("3 (25%)");
+  await expect(summary.locator(".kpi").filter({ hasText: "Membership unknown" })).toContainText("8 (67%)");
+  await expect(total).toContainText("¥1,500");
+  await expect(summary.locator(".participation-row").filter({ hasText: picked[11].display_name })).toContainText("Waived (under 30 min)");
+  await expect(summary.locator(".participation-row").filter({ hasText: picked[12].display_name })).toHaveCount(0);
+  await expect(summary).toContainText("without recorded playing time (1)");
+
+  await page.locator("#squad-formation").selectOption("442");
+  await expect(page.locator("#squad-pitch .assigned")).toHaveCount(11);
+  await expect(page.locator(`[data-played-sub="${picked[11].id}"]`)).toBeChecked();
+  await page.locator("#squad-pitch .assigned").filter({ hasText: picked[10].display_name }).click();
+  await page.locator(`[data-squad-add="${inactive.id}"]`).click();
+  await expect(summary).toContainText("Includes unsaved squad edits");
+  await expect(total).toContainText("¥2,000");
+  await page.getByRole("button", { name: "Save squad draft" }).click();
+  await expect(page.locator("#squad-status")).toContainText("saved");
+  await page.reload({ waitUntil: "domcontentloaded" });
+  await expect(page.locator("#squad-pitch .assigned").filter({ hasText: inactive.display_name })).toBeVisible();
+  await expect(total).toContainText("¥2,000");
+  expect(api.store.matches.find((row) => row.id === "x1").squad_confirmed_at).toBeNull();
+  expect(api.store.appearances.filter((row) => row.match_id === "x1")).toHaveLength(2);
 });
 
 test("a stale session cannot overwrite another browser's saved squad", async ({ page, context }) => {

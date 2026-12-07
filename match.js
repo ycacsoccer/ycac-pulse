@@ -1,10 +1,5 @@
-/* YC&AC Pulse — public match page + private coach detail.
-   Everyone can open ?id=<match> for fixture/result, lineup, scorers & assists
-   and — for an upcoming fixture — the public match forecast.
-   A signed-in coach additionally sees the full squad picker (pitch, bench,
-   roster with signup badges — integrated from the retired squad-picker.html),
-   editable signups, private reflection / coaching points, and saves the squad
-   to saved_squads. Wave 26 removed the old player/team gate. */
+/* YC&AC Pulse — public match page for fixtures and results, squad drafts,
+   confirmed appearances, participation fees, and match analysis. */
 (() => {
   const t = (key, vars) => (window.YCACI18n ? YCACI18n.t(key, vars) : key);
   const $ = (id) => document.getElementById(id);
@@ -26,8 +21,7 @@
     playersById: new Map(), seasonIndex: new Map(), discipline: [], bandDrafts: null, reminderDraft: null, socialDraft: null,
   };
 
-  // Coach-only draft of the match squad for an upcoming fixture: formation
-  // pitch slots + a 9-slot bench + search/roster with signup badges.
+  // The squad stays editable until confirmed, including after a result.
   const squad = {
     formation: "4231", slots: [], subs: Array(MAX_SUBS).fill(null),
     playedSubs: new Set(), groupId: null, active: null, search: "", availability: "confirmed",
@@ -39,6 +33,7 @@
   const monogram = (name) => String(name || "?").split(/\s+/).map((word) => word[0]).slice(0, 2).join("").toUpperCase();
   const empty = (key) => `<p class="empty">${esc(t(key))}</p>`;
   const isFinal = (match) => match.ycac_goals != null && match.opponent_goals != null;
+  const yen = (amount) => amount === null ? t("matchFeeTbc") : `¥${amount.toLocaleString("en-US")}`;
 
   // ---- shared display helpers (wave 35: countdown, context, series) --------
   const outcomeLetter = (outcome) => t(outcome === "win" ? "vizWin" : outcome === "draw" ? "vizDraw" : "vizLoss");
@@ -182,7 +177,6 @@
       countdown,
     ].filter(Boolean).join(" · ");
     const fees = YCACMatchPolicy.nonMemberRates(m);
-    const yen = (amount) => amount === null ? t("matchFeeTbc") : `¥${amount.toLocaleString("en-US")}`;
     const feeDetails = final ? "" : `<p class="match-fee-policy">
       ${esc(t("matchFeeTitle"))}: ${esc(t("matchFeeStudent", { fee: yen(fees.student) }))} ·
       ${esc(t("matchFeeNonStudent", { fee: yen(fees.nonStudent) }))}<br />
@@ -620,7 +614,7 @@
         <select class="sc-status" data-signup-status="${esc(signup.player_id)}" aria-label="${esc(t("signupStatus"))}">${options(signup.status)}</select>
         <button class="sc-drop" type="button" data-signup-drop="${esc(signup.player_id)}" aria-label="${esc(`${t("injuryRemove")} ${p.display_name || signup.player_id}`)}">&times;</button>` : "";
       return `<span class="signup-chip">
-        ${photoCell(p)}<span>${esc(p.display_name || signup.player_id)}${fee === null ? "" : ` <small class="signup-fee">${esc(t("matchFeeStandard", { fee: `¥${fee.toLocaleString("en-US")}` }))}</small>`}</span>
+        ${photoCell(p)}<span>${esc(p.display_name || signup.player_id)}${fee === null ? "" : ` <small class="signup-fee">${esc(t("matchFeeStandard", { fee: yen(fee) }))}</small>`}</span>
         ${controls}
       </span>`;
     };
@@ -766,7 +760,8 @@
   // Attending first: confirmed → waitlist → no response → declined → unavailable.
   const SIGNUP_RANK = { confirmed: 0, waitlist: 1, declined: 3, unavailable: 4 };
   const rankOf = (player) => { const status = signupStatusOf(player.id); return status ? SIGNUP_RANK[status] ?? 2 : 2; };
-  const rosterSorted = () => activePlayers().sort((a, b) => rankOf(a) - rankOf(b)
+  const rosterPlayers = () => isFinal(state.match) ? [...state.playersById.values()] : activePlayers();
+  const rosterSorted = (players = activePlayers()) => players.sort((a, b) => rankOf(a) - rankOf(b)
     || YCACStats.POSITION_ORDER[YCACStats.positionGroup(a.primary_position)] - YCACStats.POSITION_ORDER[YCACStats.positionGroup(b.primary_position)]
     || String(a.display_name).localeCompare(String(b.display_name)));
 
@@ -786,12 +781,13 @@
     return appearanceScore + attackingBonus;
   }
 
+  const formationSlots = () => FORMATIONS[squad.formation].flat().map((role, index) => ({ id: index, role, playerId: null }));
+
   function resetFormation() {
-    squad.slots = FORMATIONS[squad.formation].flat().map((role, index) => ({ id: index, role, playerId: null }));
+    squad.slots = formationSlots();
     squad.subs = Array(MAX_SUBS).fill(null);
     squad.playedSubs = new Set();
     squad.active = null;
-    renderSquad();
   }
 
   function assignToStarter(playerId, role) {
@@ -805,7 +801,7 @@
     const latestId = active.map((row) => row.saved_squad_id).filter(Boolean).pop();
     const saved = active.filter((row) => row.saved_squad_id === latestId).sort((a, b) => Number(a.slot_order) - Number(b.slot_order));
     squad.formation = FORMATIONS[saved[0]?.formation] ? saved[0].formation : "4231";
-    squad.slots = FORMATIONS[squad.formation].flat().map((role, index) => ({ id: index, role, playerId: null }));
+    squad.slots = formationSlots();
     squad.subs = Array(MAX_SUBS).fill(null);
     saved.filter((row) => row.selection_type === "starter").forEach((row) => {
       const slot = squad.slots[Number(row.slot_order)];
@@ -829,6 +825,7 @@
       });
     }
     squad.groupId = latestId || null;
+    squad.availability = isFinal(state.match) ? "" : "confirmed";
     squad.active = null;
     squad.dirty = false;
     squad.stale = false;
@@ -948,15 +945,14 @@
   function renderRoster() {
     const starting = new Set(squad.slots.map((slot) => slot.playerId).filter(Boolean));
     const bench = new Set(squad.subs.filter(Boolean));
-    /* Search + availability are roster view filters only — Suggest and the
-       bench still weigh every active player, and picked XI/bench members stay
-       visible under any filter so the coach keeps the full picture. */
+    // A completed match can include players who have since become inactive.
     const matchesAvailability = (player) => {
       if (!squad.availability) return true;
       const status = signupStatusOf(player.id);
       return squad.availability === "none" ? !status : status === squad.availability;
     };
-    const visible = rosterSorted()
+    const roster = rosterPlayers();
+    const visible = rosterSorted(roster)
       .filter((player) => String(player.display_name).toLocaleLowerCase().includes(squad.search))
       .filter(matchesAvailability);
     const html = ["GK", "DF", "MF", "AT", "Other"].map((group) => {
@@ -975,7 +971,7 @@
           </button>`;
         }).join("")}</div></section>`;
     }).join("");
-    const emptyState = activePlayers().length ? t("playersNoMatch") : t("pickerStatusNoEligible");
+    const emptyState = roster.length ? t("playersNoMatch") : t("pickerStatusNoEligible");
     $("squad-roster").innerHTML = html || `<p class="empty">${esc(emptyState)}</p>`;
   }
 
@@ -1160,9 +1156,83 @@
     return `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1560" viewBox="0 0 1200 1560"><style>.event-label{font:700 14px Arial,sans-serif;fill:#c5a059;letter-spacing:1.5px}.event-value{font:700 16px Arial,sans-serif;fill:#f4ecdc}.eyebrow{font:700 16px Arial,sans-serif;fill:#c5a059;letter-spacing:3px}.formation{font:400 42px Georgia,serif;fill:#112950}.bench-copy{font:700 15px Arial,sans-serif;fill:#66758b}.shirt-number{font:400 21px Georgia,serif;fill:#07469a;text-anchor:middle}.player-name{font:700 15px Arial,sans-serif;fill:#112950;text-anchor:middle}.watermark{font:700 32px Georgia,serif;fill:#fff;text-anchor:middle;opacity:.25}.watermark-small{font:700 13px Arial,sans-serif;fill:#fff;text-anchor:middle;opacity:.25}.bench-index{font:400 28px Georgia,serif;fill:#c5a059}.bench-name{font:700 16px Arial,sans-serif;fill:#112950}</style><rect width="1200" height="1560" fill="#f4f6f8"/><rect x="10" y="20" width="1180" height="78" fill="#112950"/>${detail("DATE", match.date, 38)}${detail("OPPONENT", match.opponent, 220)}${detail("COMPETITION", match.competition, 475)}${detail("VENUE", match.venue, 730)}${detail("KICKOFF", match.kickoff, 930)}<rect x="10" y="128" width="1180" height="1415" fill="#fff" stroke="#dbe1e7"/><text x="58" y="195" class="eyebrow">${t("pickerArtStarting")}</text><text x="58" y="250" class="formation">${formationName}</text><text x="1140" y="240" class="bench-copy" text-anchor="end">YC&amp;AC Pulse Matchday Squad</text><rect x="${pitch.x - 6}" y="${pitch.y - 6}" width="${pitch.width + 12}" height="${pitch.height + 12}" fill="#d8ead8"/>${stripes}<path d="M68 745H1132M600 315V1175M600 660a92 92 0 1 0 0 184a92 92 0 1 0 0-184M68 1095H1132M68 315L190 1175H1010L1132 315M190 1175V1100H1010V1175" fill="none" stroke="rgba(255,255,255,.8)" stroke-width="2"/><g transform="translate(600 760)"><text y="-8" class="watermark">YC&amp;AC</text><text y="18" class="watermark-small">EST. 1868</text></g>${starters}<text x="68" y="1235" class="eyebrow">${t("pickerArtBench")}</text><text x="1132" y="1235" class="bench-copy" text-anchor="end">${squad.subs.filter(Boolean).length} / 9 substitutes</text>${bench}</svg>`;
   }
 
+  function participationSource() {
+    const final = isFinal(state.match);
+    if (squadLocked() || (final && !squad.groupId && !squad.dirty)) {
+      return {
+        ids: state.apps.map((app) => app.player_id),
+        label: squadLocked() ? "matchParticipationConfirmed" : "matchParticipationRecorded",
+      };
+    }
+    if (squad.groupId || squad.dirty) {
+      const starters = squad.slots.map((slot) => slot.playerId).filter(Boolean);
+      const subs = squad.subs.filter((id) => id && (!final || squad.playedSubs.has(id)));
+      return { ids: starters.concat(subs), label: final ? "matchParticipationDraft" : "matchParticipationPlanned" };
+    }
+    return {
+      ids: state.signups.filter((signup) => signup.status === "confirmed").map((signup) => signup.player_id),
+      label: "matchParticipationSignups",
+    };
+  }
+
+  function renderParticipation() {
+    const target = $("match-participation");
+    const final = isFinal(state.match);
+    const { ids, label } = participationSource();
+    const source = `<p class="participation-note">${esc(t(label))}${squad.dirty ? ` ${esc(t("matchParticipationUnsaved"))}` : ""}</p>`;
+    if (!ids.length) { target.innerHTML = source + empty("matchParticipationEmpty"); return; }
+
+    const minutesById = new Map(state.apps.map((app) => [app.player_id, app.minutes]));
+    const rows = [...new Set(ids)].map((id) => {
+      const player = state.playersById.get(id);
+      const minutes = minutesById.get(id);
+      const hasMinutes = final && Number.isInteger(minutes) && minutes >= 0;
+      const fee = YCACMatchPolicy.feeForAppearance(player, state.match, hasMinutes ? minutes : null);
+      return { id, name: playerName(id), member: player?.is_ycac_member, student: player?.is_student, hasMinutes, minutes, ...fee };
+    }).sort((a, b) => a.name.localeCompare(b.name));
+    const members = rows.filter((row) => row.member === true).length;
+    const nonMembers = rows.filter((row) => row.member === false).length;
+    const pending = rows.filter((row) => row.amount === null).length;
+    const estimated = rows.filter((row) => row.reason === "standard" && final && !row.hasMinutes).length;
+    const total = rows.reduce((sum, row) => sum + (row.amount ?? 0), 0);
+    const share = (count) => `${count} (${Math.round(count / rows.length * 100)}%)`;
+    const cards = [
+      ["matchParticipationMembers", share(members)],
+      ["matchParticipationNonMembers", share(nonMembers)],
+      ["matchParticipationUnknown", share(rows.length - members - nonMembers)],
+      ["matchParticipationExpected", pending === rows.length ? t("matchFeeTbc") : yen(total)],
+    ].map(([key, value]) => `<div class="kpi"><dt><small>${esc(t(key))}</small></dt><dd><strong>${esc(value)}</strong></dd></div>`).join("");
+
+    const breakdown = rows.map((row) => {
+      const membership = row.member === true ? "membershipYes" : row.member === false ? "membershipNo" : "matchParticipationUnknown";
+      const student = row.member === false && typeof row.student === "boolean" ? t(row.student ? "studentYes" : "studentNo") : "";
+      const minutes = row.hasMinutes ? t("matchParticipationMinutes", { n: row.minutes }) : "";
+      const detail = [t(membership), student, minutes].filter(Boolean).join(" · ");
+      const feeNote = {
+        membershipUnknown: "matchParticipationCheckMembership",
+        rateUnknown: "matchParticipationCheckRate",
+        waived: "matchParticipationWaived",
+      }[row.reason];
+      return `<li class="participation-row">
+        <div><a href="player.html?id=${encodeURIComponent(row.id)}">${esc(row.name)}</a><small>${esc(detail)}</small></div>
+        <div class="participation-fee"><strong>${esc(yen(row.amount))}</strong>${feeNote ? `<small>${esc(t(feeNote))}</small>` : ""}</div>
+      </li>`;
+    }).join("");
+    const notes = [
+      pending ? t("matchParticipationPending", { n: pending }) : "",
+      estimated ? t("matchParticipationEstimate", { n: estimated }) : "",
+    ].filter(Boolean).join(" ");
+    target.innerHTML = `${source}<dl class="participation-totals">${cards}</dl>
+      ${notes ? `<p class="participation-note">${esc(notes)}</p>` : ""}
+      <h3>${esc(t("matchParticipationBreakdown"))}</h3><ul class="participation-list">${breakdown}</ul>`;
+  }
+
   function renderSquad() {
     const panel = $("squad-panel");
-    const visible = state.mode === "ok" && (!isFinal(state.match) || squadReady());
+    if (state.mode !== "ok") { panel.hidden = true; return; }
+    renderParticipation();
+    const final = isFinal(state.match);
+    const visible = !final || squadReady();
     panel.hidden = !visible;
     if (!visible) return;
     const locked = squadLocked();
@@ -1170,15 +1240,20 @@
     panel.classList.toggle("is-squad-locked", locked);
     $("squad-formation").value = squad.formation;
     $("squad-formation").disabled = busy;
-    ["squad-suggest", "squad-refresh-bench"].forEach((id) => { $(id).disabled = busy || isFinal(state.match); });
+    for (const id of ["squad-suggest", "squad-refresh-bench"]) {
+      $(id).hidden = final || locked;
+      $(id).disabled = busy || final;
+    }
+    $("squad-availability").value = squad.availability;
     $("squad-clear").disabled = busy;
     $("squad-save").disabled = busy || !squad.dirty;
+    $("squad-save").textContent = t(final && !locked ? "squadSaveDraft" : "pickerSaveSquad");
     $("squad-confirm").hidden = !squadReady() || locked;
-    $("squad-confirm").disabled = busy || !isFinal(state.match) || squad.slots.filter((slot) => slot.playerId).length !== 11;
+    $("squad-confirm").disabled = busy || !final || squad.slots.filter((slot) => slot.playerId).length !== 11;
     $("squad-panel").querySelector(".pk-roster-panel").hidden = locked;
     const hint = $("squad-confirm-hint");
     hint.classList.toggle("is-locked", locked);
-    hint.textContent = t(!squadReady() ? "squadBackendUnavailable" : locked ? "squadLocked" : isFinal(state.match) ? "squadAfterResult" : "squadBeforeResult");
+    hint.textContent = t(!squadReady() ? "squadBackendUnavailable" : locked ? "squadLocked" : final ? "squadAfterResult" : "squadBeforeResult");
     renderPitch();
     renderBench();
     renderRoster();
@@ -1231,9 +1306,20 @@
 
   $("squad-formation").addEventListener("change", (event) => {
     if (squadBusy()) return;
+    const starters = squad.slots.filter((slot) => slot.playerId);
     squad.formation = event.target.value;
+    squad.slots = formationSlots();
+    const remaining = [];
+    for (const { role, playerId } of starters) {
+      const slot = squad.slots.find((item) => !item.playerId && item.role === role);
+      if (slot) slot.playerId = playerId;
+      else remaining.push(playerId);
+    }
+    const open = squad.slots.filter((slot) => !slot.playerId);
+    remaining.forEach((playerId, index) => { open[index].playerId = playerId; });
+    squad.active = null;
     squad.dirty = true;
-    resetFormation();
+    renderSquad();
   });
   $("squad-panel").addEventListener("click", (event) => {
     if (squadBusy()) return;
@@ -1266,7 +1352,13 @@
   $("squad-availability").addEventListener("change", (event) => { squad.availability = event.target.value; renderRoster(); });
   $("squad-suggest").addEventListener("click", () => { if (!squadBusy() && !isFinal(state.match)) suggestSquad(); });
   $("squad-refresh-bench").addEventListener("click", () => { if (squadBusy() || isFinal(state.match)) return; refreshBench(); squad.dirty = true; setSquadStatus("pickerStatusBenchRefreshed"); renderSquad(); });
-  $("squad-clear").addEventListener("click", () => { if (squadBusy()) return; resetFormation(); squad.dirty = true; setSquadStatus("pickerStatusCleared"); });
+  $("squad-clear").addEventListener("click", () => {
+    if (squadBusy()) return;
+    resetFormation();
+    squad.dirty = true;
+    setSquadStatus("pickerStatusCleared");
+    renderSquad();
+  });
   $("squad-copy").addEventListener("click", copyLineup);
   $("squad-save").addEventListener("click", saveMatchSquad);
   $("squad-confirm").addEventListener("click", confirmMatchSquad);

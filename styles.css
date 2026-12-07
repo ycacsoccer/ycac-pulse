@@ -358,6 +358,14 @@ main { max-width: 1240px; margin: 0 auto; padding: 0 1.25rem 4rem; }.hero { disp
 .signup-chip:hover span { color: var(--gold); }
 .signup-fee { font-weight: 500; white-space: normal; }
 .match-fee-policy { margin: .75rem 0 0; font-size: .85rem; }
+.participation-note { margin: .7rem 0; color: var(--muted); font-size: .82rem; }
+.participation-totals { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr)); gap: .5rem; margin: .8rem 0; }
+.participation-totals dd { margin: 0; }
+.participation-list { list-style: none; padding: 0; margin: .4rem 0 0; }
+.participation-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(5rem, 38%); align-items: center; gap: .65rem; border-top: 1px solid var(--line); padding: .55rem 0; overflow-wrap: anywhere; }
+.participation-row a { color: var(--navy); font-weight: 700; }
+.participation-row small { display: block; color: var(--muted); }
+.participation-fee { text-align: end; font-variant-numeric: tabular-nums; }
 .sg-confirmed { border-left-color: #2f9e63; }
 .sg-waitlist { border-left-color: var(--gold); }
 .sg-declined { border-left-color: #c44545; }

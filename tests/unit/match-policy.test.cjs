@@ -3,7 +3,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const { PGlite } = require("@electric-sql/pglite");
-const { officialStatus, participationFee } = require("../../match-policy.js");
+const { officialStatus, participationFee, feeForAppearance } = require("../../match-policy.js");
 
 test("match type overrides the legacy competition, and fees use confirmed membership", () => {
   const league = { competition: "TML Division 3" };
@@ -26,6 +26,17 @@ test("match type overrides the legacy competition, and fees use confirmed member
   assert.equal(participationFee(nonStudent, {}), null);
   assert.equal(participationFee({ is_student: true }, league), null);
   assert.equal(participationFee({ is_ycac_member: true, is_student: true }, league), null);
+});
+
+test("appearance fees distinguish member exemptions, waived fees, and missing data", () => {
+  const official = { is_official: true };
+  const nonMember = { is_ycac_member: false, is_student: false };
+  assert.deepEqual(feeForAppearance({ is_ycac_member: true }, official, null), { amount: 0, reason: "member" });
+  assert.deepEqual(feeForAppearance({}, official, 20), { amount: null, reason: "membershipUnknown" });
+  assert.deepEqual(feeForAppearance(nonMember, official, 29), { amount: 0, reason: "waived" });
+  assert.deepEqual(feeForAppearance(nonMember, official, 30), { amount: 1000, reason: "standard" });
+  assert.deepEqual(feeForAppearance(nonMember, official, null), { amount: 1000, reason: "standard" });
+  assert.deepEqual(feeForAppearance({ is_ycac_member: false }, official, null), { amount: null, reason: "rateUnknown" });
 });
 
 test("the migration defaults legacy matches and preserves explicit changes on retry", async (t) => {

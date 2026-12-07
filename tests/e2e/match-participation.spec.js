@@ -39,6 +39,11 @@ test("the saved match type drives public fixtures, results, fees and BAND drafts
   await expect(page.locator(".signup-chip").filter({ hasText: "Ben Miller" })).toContainText("¥1,000");
   await expect(page.locator(".signup-chip").filter({ hasText: "Ada Sato" })).toContainText("¥500");
   await expect(page.locator(".signup-chip").filter({ hasText: "Dana Park" }).locator(".signup-fee")).toHaveCount(0);
+  const summary = page.locator("#match-participation");
+  await expect(summary).toContainText("Projected from confirmed signups");
+  await expect(summary.locator(".participation-row")).toHaveCount(3);
+  await expect(summary.locator(".kpi").filter({ hasText: "Expected fees" })).toContainText("¥1,500");
+  await expect(summary.locator(".participation-row").filter({ hasText: "Dana Park" })).toContainText("Check membership");
 
   await page.goto("/admin.html");
   await page.locator('[data-tab="matches"]').click();
@@ -53,6 +58,7 @@ test("the saved match type drives public fixtures, results, fees and BAND drafts
   await expect(page.locator(".match-fee-policy")).toContainText("Students ¥500 · Non-students ¥500");
   await expect(page.locator(".signup-chip").filter({ hasText: "Ben Miller" })).toContainText("¥500");
   await expect(page.locator("#band-standard")).toHaveValue(/students 500 JPY; non-students 500 JPY/);
+  await expect(summary.locator(".kpi").filter({ hasText: "Expected fees" })).toContainText("¥1,000");
 
   await page.goto("/index.html");
   await page.locator("#match-type-filter").selectOption("true");

@@ -26,7 +26,15 @@
     return null;
   }
 
-  const api = { officialStatus, statusKey, nonMemberRates, participationFee };
+  function feeForAppearance(player, match, minutes) {
+    if (player?.is_ycac_member === true) return { amount: 0, reason: "member" };
+    if (player?.is_ycac_member !== false) return { amount: null, reason: "membershipUnknown" };
+    if (Number.isInteger(minutes) && minutes >= 0 && minutes < 30) return { amount: 0, reason: "waived" };
+    const amount = participationFee(player, match);
+    return { amount, reason: amount === null ? "rateUnknown" : "standard" };
+  }
+
+  const api = { officialStatus, statusKey, nonMemberRates, participationFee, feeForAppearance };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   if (typeof window !== "undefined") window.YCACMatchPolicy = api;
 })();
