@@ -179,8 +179,7 @@
     const fees = YCACMatchPolicy.nonMemberRates(m);
     const feeDetails = final ? "" : `<p class="match-fee-policy">
       ${esc(t("matchFeeTitle"))}: ${esc(t("matchFeeStudent", { fee: yen(fees.student) }))} ·
-      ${esc(t("matchFeeNonStudent", { fee: yen(fees.nonStudent) }))}<br />
-      <small>${esc(t("matchFeeWaiver"))}</small></p>`;
+      ${esc(t("matchFeeNonStudent", { fee: yen(fees.nonStudent) }))}</p>`;
     // wave 35 — step to the neighbouring fixture or result (chronological)
     const ordered = state.allMatches.filter((row) => row && row.date).sort((a, b) => String(a.date).localeCompare(String(b.date)));
     const at = ordered.findIndex((row) => row.id === m.id);
@@ -1187,13 +1186,12 @@
       const player = state.playersById.get(id);
       const minutes = minutesById.get(id);
       const hasMinutes = final && Number.isInteger(minutes) && minutes >= 0;
-      const fee = YCACMatchPolicy.feeForAppearance(player, state.match, hasMinutes ? minutes : null);
+      const fee = YCACMatchPolicy.feeForAppearance(player, state.match);
       return { id, name: playerName(id), member: player?.is_ycac_member, student: player?.is_student, hasMinutes, minutes, ...fee };
     }).sort((a, b) => a.name.localeCompare(b.name));
     const members = rows.filter((row) => row.member === true).length;
     const nonMembers = rows.filter((row) => row.member === false).length;
     const pending = rows.filter((row) => row.amount === null).length;
-    const estimated = rows.filter((row) => row.reason === "standard" && final && !row.hasMinutes).length;
     const total = rows.reduce((sum, row) => sum + (row.amount ?? 0), 0);
     const share = (count) => `${count} (${Math.round(count / rows.length * 100)}%)`;
     const cards = [
@@ -1211,19 +1209,15 @@
       const feeNote = {
         membershipUnknown: "matchParticipationCheckMembership",
         rateUnknown: "matchParticipationCheckRate",
-        waived: "matchParticipationWaived",
       }[row.reason];
       return `<li class="participation-row">
         <div><a href="player.html?id=${encodeURIComponent(row.id)}">${esc(row.name)}</a><small>${esc(detail)}</small></div>
         <div class="participation-fee"><strong>${esc(yen(row.amount))}</strong>${feeNote ? `<small>${esc(t(feeNote))}</small>` : ""}</div>
       </li>`;
     }).join("");
-    const notes = [
-      pending ? t("matchParticipationPending", { n: pending }) : "",
-      estimated ? t("matchParticipationEstimate", { n: estimated }) : "",
-    ].filter(Boolean).join(" ");
+    const notes = pending ? `<p class="participation-note">${esc(t("matchParticipationPending", { n: pending }))}</p>` : "";
     target.innerHTML = `${source}<dl class="participation-totals">${cards}</dl>
-      ${notes ? `<p class="participation-note">${esc(notes)}</p>` : ""}
+      ${notes}
       <h3>${esc(t("matchParticipationBreakdown"))}</h3><ul class="participation-list">${breakdown}</ul>`;
   }
 

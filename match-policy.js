@@ -26,10 +26,9 @@
     return null;
   }
 
-  function feeForAppearance(player, match, minutes) {
+  function feeForAppearance(player, match) {
     if (player?.is_ycac_member === true) return { amount: 0, reason: "member" };
     if (player?.is_ycac_member !== false) return { amount: null, reason: "membershipUnknown" };
-    if (Number.isInteger(minutes) && minutes >= 0 && minutes < 30) return { amount: 0, reason: "waived" };
     const amount = participationFee(player, match);
     return { amount, reason: amount === null ? "rateUnknown" : "standard" };
   }

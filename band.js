@@ -103,10 +103,8 @@ If you don't have your own kit, a YC&AC kit can be provided. Please bring boots 
 💴 参加費 / Participation Fee
 
 YC&AC非会員の参加費：学生 ${fee(student, "円")}／学生以外 ${fee(nonStudent, "円")}
-30分以上の出場時間を確保できない場合は、参加費を免除します。
 
 Non-YC&AC members: students ${fee(student, " JPY")}; non-students ${fee(nonStudent, " JPY")}.
-If we are unable to arrange 30 minutes or more of playing time, the participation fee will be waived.
 
 ━━━━━━━━━━━━━━
 

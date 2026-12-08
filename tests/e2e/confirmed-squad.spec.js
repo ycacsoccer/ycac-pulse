@@ -124,10 +124,11 @@ test("a played draft can use the full roster and its fee breakdown updates witho
   await expect(summary.locator(".kpi").filter({ hasText: "YC&AC members" })).toContainText("1 (8%)");
   await expect(summary.locator(".kpi").filter({ hasText: "Non-members" })).toContainText("3 (25%)");
   await expect(summary.locator(".kpi").filter({ hasText: "Membership unknown" })).toContainText("8 (67%)");
-  await expect(total).toContainText("¥1,500");
-  await expect(summary.locator(".participation-row").filter({ hasText: picked[11].display_name })).toContainText("Waived (under 30 min)");
+  await expect(total).toContainText("¥2,500");
+  const shortAppearance = summary.locator(".participation-row").filter({ hasText: picked[11].display_name });
+  await expect(shortAppearance).toContainText("24 min played");
+  await expect(shortAppearance).toContainText("¥1,000");
   await expect(summary.locator(".participation-row").filter({ hasText: picked[12].display_name })).toHaveCount(0);
-  await expect(summary).toContainText("without recorded playing time (1)");
 
   await page.locator("#squad-formation").selectOption("442");
   await expect(page.locator("#squad-pitch .assigned")).toHaveCount(11);
@@ -135,12 +136,12 @@ test("a played draft can use the full roster and its fee breakdown updates witho
   await page.locator("#squad-pitch .assigned").filter({ hasText: picked[10].display_name }).click();
   await page.locator(`[data-squad-add="${inactive.id}"]`).click();
   await expect(summary).toContainText("Includes unsaved squad edits");
-  await expect(total).toContainText("¥2,000");
+  await expect(total).toContainText("¥3,000");
   await page.getByRole("button", { name: "Save squad draft" }).click();
   await expect(page.locator("#squad-status")).toContainText("saved");
   await page.reload({ waitUntil: "domcontentloaded" });
   await expect(page.locator("#squad-pitch .assigned").filter({ hasText: inactive.display_name })).toBeVisible();
-  await expect(total).toContainText("¥2,000");
+  await expect(total).toContainText("¥3,000");
   expect(api.store.matches.find((row) => row.id === "x1").squad_confirmed_at).toBeNull();
   expect(api.store.appearances.filter((row) => row.match_id === "x1")).toHaveLength(2);
 });

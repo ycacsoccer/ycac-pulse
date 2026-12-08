@@ -26,10 +26,10 @@ test("BAND drafts match the supplied bilingual match details and relative timing
   assert.equal(drafts.deadlines.priority, "2026年10月16日（金） / Fri, 16 Oct 2026 · 21:00 JST（日本時間 / Japan time）");
 });
 
-test("STANDARD alone includes the fee/waiver and waiting-list policy; Priority targets members and starting GK", () => {
+test("STANDARD alone includes the fee and waiting-list policy; Priority targets members and starting GK", () => {
   const { standard, priority } = generate(match);
   assert.match(standard, /Non-YC&AC members: students 500 JPY; non-students 1,000 JPY/);
-  assert.match(standard, /30 minutes or more of playing time, the participation fee will be waived/);
+  assert.doesNotMatch(standard, /waiv|免除/i);
   assert.match(standard, /===== STANDARD Sign-Up \/ STANDARD サインアップ =====/);
   assert.match(standard, /先着順 \/ First-come, first-served/);
   assert.match(standard, /waiting-list players may move into the confirmed list/);

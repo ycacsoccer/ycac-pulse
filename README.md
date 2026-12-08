@@ -267,5 +267,5 @@ at 21:00 JST. Both descriptions include exact deadline dates. Each draft also sh
 settings instructions for its deadline, an alert at 21:00 JST one day before that deadline, and a
 match alert at 21:00 JST the day before the match. No notifications are scheduled automatically.
 STANDARD alone includes the participation
-fee and waiver. Draft edits survive language changes but are not saved across reloads, written to
+fee. Draft edits survive language changes but are not saved across reloads, written to
 Supabase, or posted to BAND. If clipboard access is denied, the text is selected for manual copying.
