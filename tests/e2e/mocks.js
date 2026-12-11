@@ -4,20 +4,15 @@
    is deterministic: no credentials, no network, no dependence on whatever
    matches the coach has entered today.
 
-   Since wave 33 every site table — including signups, match_notes,
-   saved_squads, coach_notes and team_content — is publicly readable and
-   writable (migration 0004_public_access.sql), so the mock answers them for
-   everyone. Anything outside that set (coach_roster, unknown tables,
-   rpc/is_coach without the coach flag) is rejected with 401 and recorded in
-   `denied`, which the specs assert is empty: the public pages must never ask
-   for data the anon role cannot read. */
+   Match the production access rules: public reads use a safe player
+   projection; private tables and writes require the mock admin session. */
 const { tables: fixtures, signups: signupsFixture } = require("../fixtures/public-data");
 
-const PUBLIC_TABLES = new Set([
-  ...Object.keys(fixtures), // players, matches, appearances, goals, injuries
-  "signups", "match_notes", "saved_squads", "coach_notes", "team_content",
-]);
+const PUBLIC_TABLES = new Set(["public_players", "public_matches", "appearances", "goals"]);
+const ADMIN_TABLES = new Set(["players", "matches", "injuries", "signups", "match_notes", "saved_squads", "coach_notes", "team_content", "team_bookings"]);
 const DENY_BODY = JSON.stringify({ message: "E2E mock: request outside the public read set" });
+const ADMIN_USER = { id: "admin-user", email: "ycacsoccer@gmail.com" };
+const ADMIN_TOKEN = "mock-admin-token";
 
 const clone = (rows) => JSON.parse(JSON.stringify(rows));
 
@@ -53,9 +48,25 @@ async function mockSupabase(page, options = {}) {
     matches: clone(options.matches || fixtures.matches), players: clone(options.players || fixtures.players),
     appearances: clone(options.appearances || fixtures.appearances), goals: clone(options.goals || fixtures.goals),
     injuries: clone(options.injuries || fixtures.injuries),
+    teamBookings: clone(options.teamBookings || []),
   };
   if (!store.injuries) store.injuries = clone(fixtures.injuries);
   log.store = store;
+
+  if (options.admin) await page.addInitScript(({ user, token }) => {
+    if (sessionStorage.getItem("mock-admin-initialized")) return;
+    sessionStorage.setItem("mock-admin-initialized", "1");
+    localStorage.setItem("ycac-session", JSON.stringify({ user, access_token: token, refresh_token: "mock-refresh", expires_at: 4102444800 }));
+  }, { user: ADMIN_USER, token: ADMIN_TOKEN });
+
+  await page.route("**/auth/v1/**", (route) => {
+    if (new URL(route.request().url()).pathname.endsWith("/logout")) return route.fulfill({ status: 204 });
+    const login = route.request().postDataJSON();
+    if (!options.allowLogin || login?.email !== ADMIN_USER.email || login.password !== "test-admin-password") {
+      return route.fulfill({ status: 400, contentType: "application/json", body: "{}" });
+    }
+    return route.fulfill({ status: 200, json: { user: ADMIN_USER, access_token: ADMIN_TOKEN, refresh_token: "mock-refresh", expires_in: 3600 } });
+  });
 
   await page.route("**/rest/v1/**", async (route) => {
     const url = new URL(route.request().url());
@@ -64,10 +75,37 @@ async function mockSupabase(page, options = {}) {
     log.rest.push(`${tail}${url.search}`);
 
     const table = tail.split("/")[0];
+    const method = route.request().method();
+    const admin = route.request().headers().authorization === `Bearer ${ADMIN_TOKEN}`;
     if (tail === "rpc/is_coach") {
-      // is_coach() is EXECUTE'd only for authenticated accounts in Supabase;
-      // only a post-login check asks for it (options.coach simulates that).
-      if (options.coach) return route.fulfill({ status: 200, contentType: "application/json", body: "true" });
+      return route.fulfill({ status: 200, json: admin });
+    }
+    if (tail === "rpc/confirmed_signup_count") {
+      const id = route.request().postDataJSON().p_match_id;
+      const match = store.matches.find((row) => row.id === id);
+      const count = !match || (match.ycac_goals != null && match.opponent_goals != null) ? 0
+        : store.signups.filter((row) => row.match_id === id && row.status === "confirmed").length;
+      return route.fulfill({ status: 200, json: count });
+    }
+    if (table === "public_players" && method === "GET") {
+      log.requestedTables.push(table);
+      const rows = store.players.filter((row) => matchesFilters(row, url.searchParams, ["id"])).map((row) => {
+        const player = { ...row };
+        delete player.is_student;
+        delete player.is_external_helper;
+        return player;
+      });
+      return route.fulfill({ status: 200, json: rows });
+    }
+    if (table === "public_matches" && method === "GET") {
+      log.requestedTables.push(table);
+      const rows = store.matches.filter((row) => matchesFilters(row, url.searchParams, ["id"]))
+        .map(({ standard_signup_url, priority_signup_url, ...match }) => match);
+      return route.fulfill({ status: 200, json: rows });
+    }
+    if ((!admin && (method !== "GET" || !PUBLIC_TABLES.has(table))) ||
+        (!PUBLIC_TABLES.has(table) && !ADMIN_TABLES.has(table) &&
+          !["rpc/save_match_squad_draft", "rpc/confirm_match_squad"].includes(tail))) {
       log.denied.push(tail);
       return route.fulfill({ status: 401, contentType: "application/json", body: DENY_BODY });
     }
@@ -95,11 +133,19 @@ async function mockSupabase(page, options = {}) {
       match.squad_confirmed_at = "2026-11-01T12:00:00Z";
       return json(200, match.squad_confirmed_at);
     }
-    if (!PUBLIC_TABLES.has(table)) { // coach_roster, unknown tables
-      log.denied.push(tail);
-      return route.fulfill({ status: 401, contentType: "application/json", body: DENY_BODY });
-    }
     log.requestedTables.push(table);
+
+    if (table === "team_bookings") {
+      store.teamBookings ||= [];
+      if (method === "POST") {
+        const row = { ...route.request().postDataJSON(), id: `report-${store.teamBookings.length + 1}` };
+        store.teamBookings.push(row);
+        return route.fulfill({ status: 201, json: [row] });
+      }
+      const rows = store.teamBookings.filter((row) => matchesFilters(row, url.searchParams, ["id", "match_id"]));
+      if (method === "DELETE") store.teamBookings = store.teamBookings.filter((row) => !rows.includes(row));
+      return route.fulfill({ status: 200, json: rows });
+    }
 
     if (table === "players" && options.mutablePlayers) {
       const method = route.request().method();
@@ -252,4 +298,6 @@ async function fitsViewport(page) {
   return page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1);
 }
 
-module.exports = { mockSupabase, watchErrors, publicOnly, fitsViewport, PUBLIC_TABLES };
+const mockAdmin = (page, options = {}) => mockSupabase(page, { ...options, admin: true });
+
+module.exports = { mockSupabase, mockAdmin, watchErrors, publicOnly, fitsViewport, PUBLIC_TABLES };

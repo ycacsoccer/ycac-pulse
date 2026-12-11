@@ -1,7 +1,7 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const { ledger, norm } = require("../../discipline.js");
-const teamBookings = require("../../team-bookings.js");
+const teamBookings = [{ id: "test-card", match_id: "m007", player_id: "test-player" }];
 const competition = "TML Division 3";
 const result = (date, names = ["Rick Li"], away = false) => ({ date, home: away ? "Opponent" : "YCAC Pulse", away: away ? "YC&AC Pulse" : "Opponent", hg: 0, ag: 0,
   yellowCards: { home: away ? ["Not our player"] : names, away: away ? names : ["Not our player"] } });
@@ -77,7 +77,7 @@ test("seasons reset in August; duplicates and missing legacy card fields are saf
   assert.notEqual(norm("王"), norm("李"), "non-Latin player names must not collapse into an empty key");
 });
 
-const muro = { id: "murat", display_name: "Muro", display_name_full: null };
+const muro = { id: "test-player", display_name: "Test Player", display_name_full: null };
 const kilimanjaro = { id: "m007", date: "2026-10-31", opponent: "Kilimanjaro FC", competition,
   home_away: "away", ycac_goals: 2, opponent_goals: 2 };
 const nextLeague = { id: "m008", date: "2026-11-15", opponent: "Jetro FC", competition,
@@ -87,11 +87,10 @@ const muroResult = (date, opponent, names) => ({ date, home: opponent, away: "YC
   yellowCards: { home: ["Opponent Player"], away: names } });
 const muroFixture = { date: "2026-11-15", home: "Jetro FC", away: "YCAC Pulse" };
 
-test("Muro's Kilimanjaro booking is a separate, undated-minute team report keyed to the confirmed player and match", () => {
-  assert.deepEqual(teamBookings, [{ id: "m007-murat-yellow-1", match_id: "m007", player_id: "murat" }]);
+test("a team booking is a separate, undated-minute report keyed to the player and match", () => {
   const row = ledger(feed([], [muroFixture]), muroOptions("2026-10-31"))[0];
-  assert.equal(row.name, "Muro");
-  assert.equal(row.playerId, "murat");
+  assert.equal(row.name, muro.display_name);
+  assert.equal(row.playerId, muro.id);
   assert.equal(row.total, 1);
   assert.equal(row.publishedTotal, 0);
   assert.equal(row.reportedTotal, 1);
@@ -115,14 +114,14 @@ test("reported cards respect match date, today, season and league scope", () => 
 });
 
 test("a later league card replaces a report only for the same uniquely identified player and match", () => {
-  const published = muroResult("2026-10-31", "Kilimanjaro FC", ["MURO"]);
+  const published = muroResult("2026-10-31", "Kilimanjaro FC", [muro.display_name.toUpperCase()]);
   let rows = ledger(feed([published], [muroFixture]), muroOptions("2026-11-15", { upcoming: true }));
   assert.equal(rows.length, 1);
   assert.deepEqual([rows[0].total, rows[0].reportedTotal, rows[0].publishedTotal], [1, 0, 1]);
   assert.equal(rows[0].history[0].source, "league");
   assert.equal(rows[0].history[0].matchId, "m007");
 
-  const twoCards = { ...published, yellowCards: { home: [], away: ["Muro", "Muro"] } };
+  const twoCards = { ...published, yellowCards: { home: [], away: [muro.display_name, muro.display_name] } };
   rows = ledger(feed([twoCards], [muroFixture]), muroOptions("2026-11-15"));
   assert.equal(rows[0].total, 2, "a single team report must not erase an additional published booking");
 
@@ -131,10 +130,10 @@ test("a later league card replaces a report only for the same uniquely identifie
   assert.deepEqual([rows.length, rows[0].total, rows[0].reportedTotal], [1, 1, 0], "a real, unique full-name alias also reconciles");
 
   rows = ledger(feed([muroResult("2026-10-31", "Kilimanjaro FC", ["Unknown Full Name"])], [muroFixture]), muroOptions("2026-11-15"));
-  assert.equal(rows.length, 2, "an unrecognized league name must not be guessed as Muro");
-  assert.equal(rows.find((row) => row.playerId === "murat").reportedTotal, 1);
+  assert.equal(rows.length, 2, "an unrecognized league name must not be guessed");
+  assert.equal(rows.find((row) => row.playerId === muro.id).reportedTotal, 1);
 
-  rows = ledger(feed([published], [muroFixture]), muroOptions("2026-11-15", { players: [muro, { id: "other", display_name: "Muro" }] }));
+  rows = ledger(feed([published], [muroFixture]), muroOptions("2026-11-15", { players: [muro, { ...muro, id: "other" }] }));
   assert.equal(rows.length, 2, "ambiguous roster names are not merged");
   assert.equal(rows.find((row) => row.playerId === null).publishedTotal, 1);
   rows = ledger(feed([published], [muroFixture]), muroOptions("2026-11-15", { matches: [kilimanjaro, { ...kilimanjaro, id: "another" }, nextLeague] }));
@@ -143,7 +142,7 @@ test("a later league card replaces a report only for the same uniquely identifie
 });
 
 test("reports project possible bans without enforcing them; published cards still enforce their own bans", () => {
-  const previous = [muroResult("2026-08-29", "Albion FC", ["Muro"]), muroResult("2026-09-05", "BFC Tokyo", ["Muro"])];
+  const previous = [muroResult("2026-08-29", "Albion FC", [muro.display_name]), muroResult("2026-09-05", "BFC Tokyo", [muro.display_name])];
   const data = feed(previous, [muroFixture]);
   const row = ledger(data, muroOptions("2026-11-15", { upcoming: true }))[0];
   assert.deepEqual([row.total, row.publishedTotal, row.reportedTotal], [3, 2, 1]);
@@ -157,7 +156,7 @@ test("reports project possible bans without enforcing them; published cards stil
   assert.equal(pending.provisionalPending, true);
 
   const laterFixture = { date: "2026-11-29", home: "YCAC Pulse", away: "Zion FC" };
-  const thirdPublished = muroResult("2026-11-15", "Jetro FC", ["Muro"]);
+  const thirdPublished = muroResult("2026-11-15", "Jetro FC", [muro.display_name]);
   const later = ledger(feed([...previous, thirdPublished], [laterFixture]), muroOptions("2026-11-29", {
     today: "2026-11-16", upcoming: true, matches: [kilimanjaro, { ...nextLeague, ycac_goals: 1, opponent_goals: 1 }],
   }))[0];

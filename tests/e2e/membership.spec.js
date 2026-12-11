@@ -1,5 +1,5 @@
 const { test, expect } = require("@playwright/test");
-const { mockSupabase, watchErrors, fitsViewport } = require("./mocks");
+const { mockAdmin: mockSupabase, watchErrors, fitsViewport } = require("./mocks");
 
 test("membership is explicitly set to member, staff, non-member or unknown and survives reload", async ({ page }) => {
   const api = await mockSupabase(page, { mutablePlayers: true });
@@ -13,7 +13,7 @@ test("membership is explicitly set to member, staff, non-member or unknown and s
   await page.goto("/player.html?id=p-chr", { waitUntil: "domcontentloaded" });
   const panel = page.locator("#membership-status"), select = panel.locator("#membership-select");
   const badge = page.locator("#profile-member-badge");
-  await expect(panel).toContainText("Membership status is public and can be edited by anyone.");
+  await expect(panel).toContainText("Only the admin can edit membership status.");
   await expect(select).toHaveValue("");
   await expect(badge).toBeHidden();
   await select.selectOption("true");

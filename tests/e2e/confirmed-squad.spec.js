@@ -1,6 +1,6 @@
 const { test, expect } = require("@playwright/test");
 const { readFile } = require("node:fs/promises");
-const { mockSupabase, watchErrors, fitsViewport } = require("./mocks");
+const { mockAdmin: mockSupabase, watchErrors, fitsViewport } = require("./mocks");
 const fixtures = require("../fixtures/public-data");
 
 const extraPlayers = Array.from({ length: 9 }, (_, index) => ({

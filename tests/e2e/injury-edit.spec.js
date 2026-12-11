@@ -1,14 +1,14 @@
 const { test, expect } = require("@playwright/test");
-const { mockSupabase, watchErrors, fitsViewport } = require("./mocks");
+const { mockAdmin: mockSupabase, watchErrors, fitsViewport } = require("./mocks");
 
-test("a player profile records, edits and clears an injury across public pages", async ({ page }) => {
+test("an admin records, edits and clears an injury across the site", async ({ page }) => {
   const api = await mockSupabase(page);
   const errors = watchErrors(page);
   await page.clock.install({ time: new Date("2026-11-20T15:00:00Z") });
   await page.goto("/player.html?id=p-chr", { waitUntil: "domcontentloaded" });
   const panel = page.locator("#injury-status");
   await expect(panel).toContainText("No current injury recorded.");
-  await expect(panel).toContainText("public and can be edited by anyone");
+  await expect(panel).toContainText("visible only in Admin mode");
   await panel.getByRole("button", { name: "Record injury" }).click();
   await expect(page.locator("#profile-injury-since")).toHaveValue("2026-11-21");
   await page.locator("#profile-injury-detail").fill("Knee strain");
@@ -24,7 +24,7 @@ test("a player profile records, edits and clears an injury across public pages",
   await expect(panel).toContainText("Injury status updated.");
   await expect(page.locator("#profile-hero .profile-injury")).toContainText("Knee strain");
   expect(api.store.injuries.find((row) => row.player_id === "p-chr")).toMatchObject({
-    detail: "Knee strain", since_date: "2026-11-18", expected_return: "Early December", updated_by: "public",
+    detail: "Knee strain", since_date: "2026-11-18", expected_return: "Early December", updated_by: "ycacsoccer@gmail.com",
   });
 
   await page.reload({ waitUntil: "domcontentloaded" });
@@ -201,7 +201,7 @@ test("Admin removal is confirmed and cannot delete a newer injury record", async
   await page.locator('.admin-tab[data-tab="injuries"]').click();
   const row = page.locator("#admin-injuries .injury-row").filter({ hasText: "Evan Cole" });
   await expect(row).toContainText("Hamstring strain");
-  await expect(page.locator('[data-panel="injuries"]')).toContainText("public and can be edited by anyone");
+  await expect(page.locator('[data-panel="injuries"]')).toContainText("visible only in Admin mode");
   page.once("dialog", (dialog) => dialog.dismiss());
   await row.getByRole("button", { name: "Remove" }).click();
   expect(api.store.injuries.find((injury) => injury.player_id === "p-evn").detail).toBe("Hamstring strain");

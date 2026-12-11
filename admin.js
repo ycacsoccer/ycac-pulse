@@ -1,12 +1,11 @@
-/* YC&AC Pulse — admin tool (Phase 7, requirements 2, 6, 7; public since wave 33).
+/* YC&AC Pulse — administrator tools.
    Sections:
    - Players : create / edit / delete, photo upload, activate & deactivate
    - Matches : fixtures & results — score, tap-a-squad lineup, goals & assists
-   - Signups : availability per fixture (entered_by = signed-in account, else null)
+   - Signups : availability per fixture, attributed to the signed-in account
    - Notes   : match_notes reflection / coaching points / squad review (req 6)
    - Content : team_content guidelines / coach instructions / club info (req 7)
-   - Backup  : one JSON file with every table (data-loss insurance)
-   Writes are open to everyone since wave 33 (migration 0004_public_access.sql). */
+   - Backup  : team data in one JSON file */
 (() => {
   const t = (key, vars) => (window.YCACI18n ? YCACI18n.t(key, vars) : key);
   const $ = (id) => document.getElementById(id);
@@ -20,7 +19,7 @@
     { slug: "coach-instructions", key: "contentCoachInstructions" },
     { slug: "club-info", key: "contentClubInfo" },
   ];
-  const BACKUP_TABLES = ["players", "matches", "appearances", "goals", "signups", "saved_squads", "match_notes", "team_content", "coach_notes", "injuries"];
+  const BACKUP_TABLES = ["players", "matches", "appearances", "goals", "signups", "saved_squads", "match_notes", "team_content", "coach_notes", "team_bookings", "injuries"];
 
   const state = {
     tab: "players",
@@ -896,6 +895,8 @@
   }
 
   (async () => {
+    if (!(await YCACAuth.requireAdmin())) return;
+    document.querySelector("main").hidden = false;
     document.querySelectorAll(".admin-tab").forEach((button) => {
       button.addEventListener("click", () => { state.tab = button.dataset.tab; renderTab(); });
     });

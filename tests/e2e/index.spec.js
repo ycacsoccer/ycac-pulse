@@ -169,8 +169,8 @@ test("the core member squad and newest-first participation chart include staff a
   const [firstBar, secondBar] = await Promise.all([trend.first().boundingBox(), trend.nth(1).boundingBox()]);
   expect(secondBar.y).toBe(firstBar.y);
   expect(secondBar.x).toBeGreaterThan(firstBar.x);
-  await expect(page.locator("#squad-status")).toBeVisible();
-  await expect(page.locator("#injury-list .injury-card")).toHaveCount(expected.injuryCards);
+  await expect(page.locator("#squad-status")).toBeHidden();
+  await expect(page.locator("#injury-list .injury-card")).toHaveCount(0);
 });
 
 test("wave 28: public age distribution shows every band with counts and percentages", async ({ page }) => {

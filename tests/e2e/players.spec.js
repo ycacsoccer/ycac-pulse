@@ -51,7 +51,7 @@ test("an unknown age remains unset on the player card and profile", async ({ pag
   await card.click();
   await expect(page.locator("#profile-hero")).toContainText("Evan Cole");
   await expect(page.locator("#profile-hero .age-fact")).toHaveCount(0);
-  await expect(page.locator("#age-band-select")).toHaveValue("");
+  await expect(page.locator("#age-band-select")).toHaveCount(0);
 });
 
 test("selection-group filter chips use appearance-frequency wording", async ({ page }) => {

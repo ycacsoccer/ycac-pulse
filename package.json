@@ -2,7 +2,7 @@
   "name": "ycac-pulse",
   "version": "1.0.0",
   "private": true,
-  "description": "YC&AC Pulse — static season dashboard (GitHub Pages) on a Supabase backend. Test automation: syntax gate + node:test unit tests + 14 live contract verifiers + Playwright E2E (mocked API) + post-deploy smoke.",
+  "description": "YC&AC Pulse — static season dashboard (GitHub Pages) on a Supabase backend, with unit, live contract, browser and post-deploy smoke tests.",
   "scripts": {
     "setup:dev": "npm ci && playwright install chromium && husky",
     "serve": "node scripts/serve-static.js --port 4319",

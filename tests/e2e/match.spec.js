@@ -4,30 +4,30 @@
    fixture's signups — both panels reading the same state. Played matches
    stay read-only. */
 const { test, expect } = require("@playwright/test");
-const { mockSupabase, watchErrors, publicOnly, fitsViewport } = require("./mocks");
+const { mockSupabase, mockAdmin, watchErrors, publicOnly, fitsViewport } = require("./mocks");
 const standingsData = require("../../standings.js");
 const feedData = require("../../fixtures.js");
 const league = require("../../league.js");
 
-test("public visitor gets the full squad picker on an upcoming fixture", async ({ page }) => {
+test("public visitors get fixture navigation and the confirmed count only", async ({ page }) => {
   const api = await mockSupabase(page);
   const errors = watchErrors(page);
   await page.goto("/match.html?id=x1");
   await expect(page.locator("#match-hero")).toContainText("Titans FC");
-  await expect(page.locator("#squad-panel")).toBeVisible(); // wave 33: public reads saved_squads/signups
-  await expect(page.locator("#signups-panel")).toBeVisible();
+  await expect(page.locator("#squad-panel:visible, #signups-panel:visible, #settlement-panel:visible")).toHaveCount(0);
+  await expect(page.locator("#public-signups-count")).toHaveText("Confirmed signups: 3");
   const menu = page.getByRole("navigation", { name: "On this page" });
   await expect(menu.getByRole("link", { name: "Lineup", exact: true })).toHaveCount(0);
   const links = await menu.getByRole("link").evaluateAll((items) => items.map((item) => item.hash));
-  expect(links.slice(0, 5)).toEqual(["#match-hero", "#signups-panel", "#discipline-panel", "#squad-panel", "#settlement-panel"]);
-  await menu.getByRole("link", { name: "Match squad" }).click();
-  await expect(page).toHaveURL(/#squad-panel$/);
+  expect(links.slice(0, 4)).toEqual(["#match-hero", "#public-signups-panel", "#discipline-panel", "#forecast-panel"]);
+  await menu.getByRole("link", { name: "Match forecast" }).click();
+  await expect(page).toHaveURL(/#forecast-panel$/);
   expect(publicOnly(api)).toBe(true); // the anon role may read every table asked for
   expect(errors).toEqual([]);
 });
 
 test("Suggest squad fills the XI and bench only from confirmed signups", async ({ page }) => {
-  const { store } = await mockSupabase(page, { mutablePlayers: true });
+  const { store } = await mockAdmin(page, { mutablePlayers: true });
   store.players.push(
     { id: "p-gk", display_name: "Second Keeper", primary_position: "GK", active: true },
     { id: "p-wait", display_name: "Waitlisted Midfielder", primary_position: "CM", active: true },
@@ -52,7 +52,7 @@ test("Suggest squad fills the XI and bench only from confirmed signups", async (
 });
 
 test("the full picker on an upcoming fixture: pitch, bench, save", async ({ page }) => {
-  const api = await mockSupabase(page);
+  const api = await mockAdmin(page);
   const errors = watchErrors(page);
   await page.goto("/match.html?id=x1");
   await expect(page.locator("#match-hero")).toContainText("Titans FC");
@@ -109,7 +109,7 @@ test("the full picker on an upcoming fixture: pitch, bench, save", async ({ page
 
 test("squad picker flags attendance: attending first, declined/unavailable badged", async ({ page }) => {
   const errors = watchErrors(page);
-  await mockSupabase(page);
+  await mockAdmin(page);
   await page.goto("/match.html?id=x1");
   await expect(page.locator("#squad-panel")).toBeVisible();
 
@@ -142,7 +142,7 @@ test("squad picker flags attendance: attending first, declined/unavailable badge
 
 test("squad roster filters by availability", async ({ page }) => {
   const errors = watchErrors(page);
-  await mockSupabase(page);
+  await mockAdmin(page);
   await page.goto("/match.html?id=x1");
   await expect(page.locator("#squad-panel")).toBeVisible();
   const cards = page.locator(".pk-card");
@@ -178,8 +178,8 @@ test("squad roster filters by availability", async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
-test("a visitor edits signups on the match page and the picker stays aligned", async ({ page }) => {
-  const api = await mockSupabase(page);
+test("the admin edits signups on the match page and the picker stays aligned", async ({ page }) => {
+  const api = await mockAdmin(page);
   const chrisSignup = api.store.signups.find((row) => row.match_id === "x1" && row.player_id === "p-chr");
   chrisSignup.entered_by = "BAND RSVP sync";
   const errors = watchErrors(page);
@@ -202,7 +202,7 @@ test("a visitor edits signups on the match page and the picker stays aligned", a
   await page.locator('[data-signup-status="p-chr"]').selectOption("confirmed");
   await expect(panel.locator(".sg-confirmed")).toContainText("Chris Ito");
   expect(api.rest.some((entry) => entry.startsWith("signups?match_id=eq.x1&player_id=eq.p-chr"))).toBe(true);
-  expect(chrisSignup.entered_by).toBeNull(); // the edit is manual, so later BAND syncs leave it alone
+  expect(chrisSignup.entered_by).toBe("ycacsoccer@gmail.com"); // the edit is manual, so later BAND syncs leave it alone
   // the squad picker's roster badge follows the same state
   await expect(page.locator('[data-squad-add="p-chr"] .sa-status')).toHaveText(/Confirmed/i);
 
@@ -225,7 +225,7 @@ test("a visitor edits signups on the match page and the picker stays aligned", a
 
 test("a legacy played match still allows signup editing", async ({ page }) => {
   const errors = watchErrors(page);
-  await mockSupabase(page);
+  await mockAdmin(page);
   await page.goto("/match.html?id=m1");
   await expect(page.locator("#match-hero")).toContainText("Rovers AFC");
   await expect(page.locator("#squad-panel")).toBeHidden();
@@ -333,7 +333,7 @@ test("a later result reports the form entering it and the record it set", async 
 
 for (const width of [320, 390, 1440]) {
   test(`no horizontal overflow at ${width}px (upcoming fixture)`, async ({ page }) => {
-    await mockSupabase(page);
+    await mockAdmin(page);
     await page.setViewportSize({ width, height: 900 });
     await page.goto("/match.html?id=x1");
     await expect(page.locator("#squad-panel")).toBeVisible();
@@ -351,7 +351,7 @@ test("no horizontal overflow at 320px (played fixture)", async ({ page }) => {
 
 for (const width of [320, 390]) {
   test(`match-squad heading sits above the action buttons at ${width}px`, async ({ page }) => {
-    await mockSupabase(page);
+    await mockAdmin(page);
     await page.setViewportSize({ width, height: 900 });
     await page.goto("/match.html?id=x1");
     await expect(page.locator("#squad-panel")).toBeVisible();

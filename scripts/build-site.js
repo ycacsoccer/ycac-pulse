@@ -38,6 +38,7 @@ const EXCLUDE = [
   /^\/?\.github\//,
   /^\/?verify-.*\.(cjs|js)$/,
   /^\/?migrate-from-sheets\.cjs$/,
+  /^\/?team-bookings\.js$/,
   /^\/?(playwright|playwright\.smoke)\.config\.js$/,
   /^\/?_site\//,
 ];

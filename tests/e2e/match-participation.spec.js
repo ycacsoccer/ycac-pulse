@@ -1,5 +1,5 @@
 const { test, expect } = require("@playwright/test");
-const { mockSupabase } = require("./mocks");
+const { mockAdmin: mockSupabase } = require("./mocks");
 const { tables } = require("../fixtures/public-data");
 
 test("student status is editable on a profile and filters the player directory", async ({ page }) => {

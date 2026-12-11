@@ -1,5 +1,5 @@
 const { test, expect } = require("@playwright/test");
-const { mockSupabase, watchErrors, fitsViewport } = require("./mocks");
+const { mockAdmin: mockSupabase, watchErrors, fitsViewport } = require("./mocks");
 const fixtures = require("../fixtures/public-data");
 const { generate } = require("../../band.js");
 const example = { id: "x1", date: "2026-10-31", opponent: "Kilimanjaro FC", venue: "YC&AC", kickoff: "18:00", competition: "TML Division 3", ycac_goals: null, opponent_goals: null };

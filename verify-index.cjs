@@ -43,8 +43,8 @@ async function main() {
 
   // --- 1. anon reads the four stats tables --------------------------------
   const [players, matches, appearances, goals] = await Promise.all([
-    call(`${BASE}/players?select=*&order=display_name`),
-    call(`${BASE}/matches?select=*&order=date`),
+    call(`${BASE}/public_players?select=*&order=display_name`),
+    call(`${BASE}/public_matches?select=*&order=date`),
     call(`${BASE}/appearances?select=*`),
     call(`${BASE}/goals?select=*`),
   ]);

@@ -1,41 +1,52 @@
-/* Wave 33 access model — everything is public (view + write); the optional
-   coach login remains only for attribution (entered_by / updated_by). */
 const { test, expect } = require("@playwright/test");
 const { mockSupabase, watchErrors, publicOnly } = require("./mocks");
 
-test("login page offers one coach form and no player/team password", async ({ page }) => {
+test("the club account unlocks admin tools; signing out returns the match to read-only", async ({ page }) => {
+  const api = await mockSupabase(page, { allowLogin: true });
   const errors = watchErrors(page);
-  await page.goto("/login.html");
-  await expect(page.locator("#coach-form")).toHaveCount(1);
-  await expect(page.locator("#coach-password")).toHaveCount(1);
-  await expect(page.locator("#team-form, #team-password")).toHaveCount(0);
-  await expect(page.locator("#login-heading")).toHaveText("Coach access");
-  await expect(page.locator(".login-card")).toContainText("Manage fixtures, players, signups, squads and team content");
+  await page.goto("/login.html?next=match.html%3Fid%3Dx1");
+  await expect(page.locator("#login-heading")).toHaveText("Admin access");
+  await expect(page.locator("#admin-email")).toHaveValue("ycacsoccer@gmail.com");
+  await expect(page.locator("#admin-email")).not.toBeEditable();
+  await page.locator("#coach-password").fill("test-admin-password");
+  await page.locator("#coach-form").getByRole("button", { name: "Log in" }).click();
+  await expect(page).toHaveURL(/match\.html\?id=x1$/);
+  await expect(page.locator("#signups-panel")).toBeVisible();
+  await expect(page.locator("#settlement-pdf")).toBeEnabled();
+  await expect(page.getByRole("link", { name: "Admin mode" })).toBeVisible();
+
+  await page.getByRole("button", { name: "Log out" }).click();
+  await expect(page.locator("#public-signups-count")).toHaveText("Confirmed signups: 3");
+  await expect(page.locator("#signups-panel")).toBeHidden();
+  await expect(page.locator("#match-settlement")).toBeEmpty();
+  await expect(page.getByRole("link", { name: "Admin login" })).toBeVisible();
+  expect(api.denied).toEqual([]);
   expect(errors).toEqual([]);
 });
 
-test("match page is public: signups and notes panels open without a login", async ({ page }) => {
+test("public match reviews show the recorded lineup without private requests", async ({ page }) => {
   const api = await mockSupabase(page);
-  const errors = watchErrors(page);
   await page.goto("/match.html?id=m1");
-  await expect(page).toHaveURL(/match\.html\?id=m1/);
   await expect(page.locator("#match-hero")).toContainText("Rovers AFC");
   await expect(page.locator("#match-lineup .match-player")).toHaveCount(4);
-  await expect(page.locator("#match-lineup")).toContainText("Chris Ito");
-  await expect(page.locator("#signups-panel")).toBeVisible(); // wave 33: public reads signups/match_notes
-  await expect(page.locator("#notes-panel")).toBeVisible();
+  for (const id of ["signups", "notes", "settlement", "squad", "band", "reminder", "social", "public-signups"]) {
+    await expect(page.locator(`#${id}-panel`)).toBeHidden();
+  }
   expect(publicOnly(api)).toBe(true);
-  expect(errors).toEqual([]);
 });
 
-test("team page renders for anonymous visitors — no login bounce", async ({ page }) => {
+test("admin-only URLs require a verified admin session, including for another signed-in account", async ({ page }) => {
   const api = await mockSupabase(page);
-  const errors = watchErrors(page);
-  await page.goto("/team.html");
-  await expect(page).toHaveURL(/team\.html/); // wave 33: requireCoach() is gone
-  await expect(page.locator("#login-heading, #coach-form")).toHaveCount(0);
-  await expect(page.locator("#team-content")).toBeVisible();
-  expect(api.requestedTables).toContain("team_content");
-  expect(publicOnly(api)).toBe(true);
-  expect(errors).toEqual([]);
+  await page.addInitScript(() => {
+    localStorage.setItem("ycac-session", JSON.stringify({
+      user: { id: "other", email: "someone@example.test" }, access_token: "other-token", expires_at: 4102444800,
+    }));
+  });
+  for (const pageName of ["admin", "coach", "team"]) {
+    await page.goto(`/${pageName}.html`);
+    await expect(page).toHaveURL(new RegExp(`/login\\.html\\?next=${pageName}\\.html$`));
+    await expect(page.locator("#login-need-coach")).toBeVisible();
+  }
+  expect(api.requestedTables).toEqual([]);
+  expect(api.denied).toEqual([]);
 });

@@ -1,7 +1,4 @@
-/* YC&AC Pulse — coach login (wave 26 simplification).
-   Public pages need no account. This one password-only form signs into the
-   configured coach account; `next` returns to the private tool that requested
-   access, otherwise Continue opens the coach dashboard. */
+/* Sign into the club administrator account and return to the requested page. */
 (() => {
   const config = window.YCAC_CONFIG || {};
   const params = new URLSearchParams(location.search);
@@ -21,10 +18,14 @@
   }
 
   async function afterSignIn() {
-    const coach = await YCACAuth.isCoach();
-    if (!coach) { render(false); return; }
+    const admin = await YCACAuth.isCoach();
+    if (!admin) {
+      await YCACAuth.signOut();
+      showError();
+      return;
+    }
     const next = safeNext();
-    location.replace(next || "coach.html");
+    location.replace(next || "admin.html");
   }
 
   async function render(forcedCoach) {
@@ -41,14 +42,15 @@
     $("login-account").textContent = session.user?.email || "";
     $("login-role").textContent = coach ? t("loginRoleCoach") : t("loginNeedCoach");
     $("login-continue").hidden = !coach;
-    $("login-continue").setAttribute("href", safeNext() || "coach.html");
+    $("login-continue").setAttribute("href", safeNext() || "admin.html");
   }
 
   $("coach-form").addEventListener("submit", async (event) => {
     event.preventDefault();
     $("login-error").hidden = true;
     try {
-      await YCACAuth.signIn(config.coachEmail, $("coach-password").value);
+      await YCACAuth.signIn(config.adminEmail, $("coach-password").value);
+      $("coach-password").value = "";
       await afterSignIn();
     } catch (error) {
       $("coach-password").value = "";
@@ -56,6 +58,7 @@
     }
   });
 
+  $("admin-email").value = config.adminEmail;
   $("login-signout").addEventListener("click", () => YCACAuth.signOut());
 
   YCACAuth.onChange(() => render());

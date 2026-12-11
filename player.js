@@ -1,12 +1,4 @@
-/* YC&AC Pulse — player profile (Phase 6, requirements 9 + photo; editors
-   public since wave 33).
-   Public page: TML/Friendly hero summaries (apps, appearance rate, goals,
-   assists), info, detailed TML/Friendly/All stats, positions, and a
-   PERFORMANCE TIMELINE of every
-   final match — absences labelled — and goals. Club membership, student and injury status, photo upload, age band and the
-   pitch-tap position editor (tap a slot to set the BEST position or toggle
-   CAN-PLAY ones) are open to everyone — storage/table RLS allows it since
-   migration 0004_public_access.sql. */
+/* Public player profile and administrator-only profile editors. */
 (() => {
   const t = (key, vars) => (window.YCACI18n ? YCACI18n.t(key, vars) : key);
   const $ = (id) => document.getElementById(id);
@@ -21,7 +13,7 @@
   const AGE_BANDS = window.YCACAgeBands ? YCACAgeBands.ORDER : ["17-20", "20s", "30s", "40s", "50s"];
   const PLAYER_FLAGS = { membership: "is_ycac_member", student: "is_student", helper: "is_external_helper" };
   const FLAG_VALUES = { membership: ["", "true", "false", "staff"], student: ["", "true", "false"], helper: ["true", "false"] };
-  const state = { player: null, players: [], matches: [], appearances: [], goals: [], entry: null, injury: null,
+  const state = { admin: false, player: null, players: [], matches: [], appearances: [], goals: [], entry: null, injury: null,
     flags: {},
     injuryLoad: "loading", injuryEdit: false, injuryDraft: null, injuryStatus: "", injuryBusy: false, injuryBlocked: false,
     ageStatus: "", posEdit: false, posMode: "best", posBest: "", posCapable: [], posStatus: "" };
@@ -52,8 +44,8 @@
 
   async function load() {
     const [players, matches, appearances, goals] = await Promise.all([
-      YCACData.select("players", "select=*&order=display_name"),
-      YCACData.select("matches", "select=*&order=date"),
+      YCACData.select(state.admin ? "players" : "public_players", "select=*&order=display_name"),
+      YCACData.select("public_matches", "select=*&order=date"),
       YCACData.select("appearances", `select=*,matches(date,opponent,competition,ycac_goals,opponent_goals)&player_id=eq.${id}`),
       // competition must come with the embedded match: renderGoals() badges each
       // row TML/FND from match.competition (without it every goal read as TML).
@@ -72,10 +64,12 @@
     state.matches = matches;
     state.appearances = appearances;
     state.goals = goals;
-    try { // current injury badge — supplementary, never blocks the profile
-      state.injury = await readInjury();
-      state.injuryLoad = "ready";
-    } catch (error) { state.injury = null; state.injuryLoad = "error"; }
+    if (state.admin) {
+      try {
+        state.injury = await readInjury();
+        state.injuryLoad = "ready";
+      } catch (error) { state.injury = null; state.injuryLoad = "error"; }
+    }
     // Profiles render for inactive/retired players too — force-include this row.
     state.entry = YCACStats.computeSeason({ players: [{ ...player, active: true }], matches, appearances, goals }).players[0];
     return true;
@@ -136,7 +130,7 @@
           ${competitionCard("friendly", t("lensFriendly"), "friendly")}
         </div>
         ${state.injury ? `<p class="profile-injury"><span class="injured-badge">${esc(t("injuredBadge"))}</span> ${esc(state.injury.detail)}<small>${esc(t("injurySince"))} ${esc(formatDate(state.injury.since_date))}${state.injury.expected_return ? ` · ${esc(t("injuryReturn"))} ${esc(state.injury.expected_return)}` : ""}</small></p>` : ""}
-        <div class="profile-upload">
+        ${state.admin ? `<div class="profile-upload">
           <button id="photo-upload" class="quiet-button" type="button">${esc(t("uploadPhoto"))}</button>
           <span id="upload-status" class="upload-status" aria-live="polite"></span>
         </div>
@@ -144,11 +138,13 @@
           <label><span>${esc(t("ageGroup"))}</span><select id="age-band-select"><option value="">${esc(t("ageNotSet"))}</option>${AGE_BANDS.map((band) => `<option value="${band}"${player.age_band === band ? " selected" : ""}>${ageLabel(band)}</option>`).join("")}</select></label>
           <button id="age-band-save" class="quiet-button small" type="button"${state.ageStatus === "saving" ? " disabled" : ""}>${esc(t("adminSave"))}</button>
           <span class="upload-status" aria-live="polite">${esc(ageStatusText())}</span>
-        </div>
+        </div>` : ""}
       </div>`;
 
-    $("photo-upload").addEventListener("click", () => $("photo-input").click());
-    $("age-band-save").addEventListener("click", saveAgeBand);
+    if (state.admin) {
+      $("photo-upload").addEventListener("click", () => $("photo-input").click());
+      $("age-band-save").addEventListener("click", saveAgeBand);
+    }
     for (const name of Object.keys(PLAYER_FLAGS)) renderFlagBadge(name);
 
     const bio = $("profile-bio");
@@ -497,10 +493,10 @@
     const best = player.primary_position || "";
     const capable = player.secondary_positions || [];
     const status = posStatusText();
-    const coachRow = `<div class="pos-edit-row">
+    const coachRow = state.admin ? `<div class="pos-edit-row">
         <button class="quiet-button small" type="button" data-pos-action="edit">${esc(t("positionsEdit"))}</button>
         ${status ? `<span class="upload-status" aria-live="polite">${esc(status)}</span>` : ""}
-      </div>`;
+      </div>` : "";
     if (!best && !capable.length) { $("profile-positions").innerHTML = `<p class="empty">${esc(t("positionsEmpty"))}</p>${coachRow}`; return; }
     const diagram = window.YCACPositionMap ? YCACPositionMap.svg(best, capable) : "";
     const label = (cls, key, value) => `<span class="pm-label ${cls}"><small>${esc(t(key))}</small><strong>${esc(value)}</strong></span>`;
@@ -516,8 +512,7 @@
 
   /* Editor mode — every coordinate becomes a tappable slot (positionmap
      .editable). The mode toggle decides what a tap does; Save writes
-     primary_position + secondary_positions in one PATCH (open to everyone
-     since wave 33). */
+     primary_position + secondary_positions in one admin-only PATCH. */
   function renderPositionEditor() {
     const best = state.posBest;
     const capable = state.posCapable;
@@ -636,8 +631,14 @@
   function renderAll() {
     if (!state.player) return;
     renderHero();
-    for (const name of Object.keys(PLAYER_FLAGS)) renderFlag(name);
-    renderInjury();
+    if (state.admin) {
+      for (const name of Object.keys(PLAYER_FLAGS)) {
+        $(`${name}-status`).hidden = false;
+        renderFlag(name);
+      }
+      $("injury-status").hidden = false;
+      renderInjury();
+    }
     renderPositions();
     renderStats();
     renderTimeline();
@@ -689,24 +690,27 @@
   }
 
   (async () => {
-    $("photo-input").addEventListener("change", uploadPhoto);
-    for (const name of Object.keys(PLAYER_FLAGS)) {
-      const editor = $(`profile-${name}-editor`);
-      editor.addEventListener("change", (event) => {
-        if (event.target.name === name && FLAG_VALUES[name].includes(event.target.value)) state.flags[name].draft = event.target.value;
-      });
-      editor.addEventListener("click", (event) => {
-        if (event.target.closest("[data-flag-reload]")) reloadFlag(name);
-      });
-      editor.addEventListener("submit", (event) => saveFlag(event, name));
-    }
-    $("profile-injury-editor").addEventListener("click", onInjuryClick);
-    $("profile-injury-editor").addEventListener("input", onInjuryInput);
-    $("profile-injury-editor").addEventListener("submit", saveInjury);
-    $("profile-positions").addEventListener("click", onPositionsClick);
-    $("profile-positions").addEventListener("keydown", onPositionsKeydown);
+    state.admin = Boolean(await window.YCACAuth?.isCoach());
     if (window.YCACI18n) YCACI18n.onChange(() => renderAll());
     if (!VALID_ID.test(id)) { renderNotFound(); return; }
+    if (state.admin) {
+      $("photo-input").addEventListener("change", uploadPhoto);
+      for (const name of Object.keys(PLAYER_FLAGS)) {
+        const editor = $(`profile-${name}-editor`);
+        editor.addEventListener("change", (event) => {
+          if (event.target.name === name && FLAG_VALUES[name].includes(event.target.value)) state.flags[name].draft = event.target.value;
+        });
+        editor.addEventListener("click", (event) => {
+          if (event.target.closest("[data-flag-reload]")) reloadFlag(name);
+        });
+        editor.addEventListener("submit", (event) => saveFlag(event, name));
+      }
+      $("profile-injury-editor").addEventListener("click", onInjuryClick);
+      $("profile-injury-editor").addEventListener("input", onInjuryInput);
+      $("profile-injury-editor").addEventListener("submit", saveInjury);
+      $("profile-positions").addEventListener("click", onPositionsClick);
+      $("profile-positions").addEventListener("keydown", onPositionsKeydown);
+    }
     try {
       const found = await load();
       if (!found) { renderNotFound(); return; }

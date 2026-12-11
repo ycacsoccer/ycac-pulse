@@ -2,7 +2,7 @@
    verifies that the formation map exposes best-position and can-play depth
    separately. */
 const { test, expect } = require("@playwright/test");
-const { mockSupabase, watchErrors } = require("./mocks");
+const { mockAdmin: mockSupabase, watchErrors } = require("./mocks");
 
 test.beforeEach(async ({ page }) => {
   await mockSupabase(page);

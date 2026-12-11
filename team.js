@@ -1,4 +1,4 @@
-/* YC&AC Pulse — team page (Phase 9, requirement 7; public since wave 33).
+/* YC&AC Pulse — private team page.
    Renders the three team_content slugs (guidelines · coach instructions · club
    info) exactly as the coach wrote them in admin.html — the interface is
    translated, authored text is not. Sections not written yet are skipped. */
@@ -40,6 +40,8 @@
   }
 
   (async () => {
+    if (!(await YCACAuth.requireAdmin())) return;
+    document.querySelector("main").hidden = false;
     if (window.YCACI18n) YCACI18n.onChange(render); // re-render in the new language
     try {
       state.rows = await YCACData.select("team_content", "select=*");

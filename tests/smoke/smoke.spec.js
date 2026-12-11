@@ -5,8 +5,8 @@
       actually propagated before anything else is asserted.
    2. The public pages render from live anon data: charts, KPIs, squad chips,
       player cards, a real profile — with wave 21's attendance surface gone.
-   3. No horizontal overflow, no JS exceptions, every page (team included)
-      reachable without a login, and the footer badge naming the build. */
+   3. No horizontal overflow or JS exceptions, private pages redirect to
+       Admin login, and the footer badge names the build. */
 const { test, expect } = require("@playwright/test");
 
 const COMMIT = process.env.SMOKE_COMMIT || "";
@@ -28,11 +28,11 @@ test("the published build is the commit we pushed", async ({ request }) => {
     if (response.ok()) {
       const info = await response.json().catch(() => ({}));
       published = String(info.commit || "");
-      if (published.startsWith(COMMIT.slice(0, 7)) || COMMIT.startsWith(published.slice(0, 7))) break;
+      if (published === COMMIT) break;
     }
     await new Promise((resolve) => setTimeout(resolve, 5000));
   }
-  expect(published.slice(0, 7), "build-info.json commit").toBe(COMMIT.slice(0, 7));
+  expect(published, "build-info.json commit").toBe(COMMIT);
 });
 
 test("index renders live data with charts, KPIs and no attendance surface", async ({ page }) => {
@@ -66,7 +66,8 @@ test("players grid and a real profile render from live data", async ({ page }) =
   const errors = watchErrors(page);
   await page.goto("./players.html");
   await expect(page.locator(".player-card").first()).toBeVisible();
-  await expect(page.locator("#student-filter")).toBeVisible();
+  await expect(page.locator("#student-filter")).toBeHidden();
+  await expect(page.locator("#external-helper-filter")).toBeHidden();
   expect(await page.locator(".player-card").count()).toBeGreaterThan(3);
   await expect(page.locator(".player-card").first().locator(".pc-split")).toHaveCount(2);
   await expect(page.locator(".player-card").first()).toContainText(/\d+%/);
@@ -76,63 +77,45 @@ test("players grid and a real profile render from live data", async ({ page }) =
   await expect(page.locator("#profile-hero .profile-competition")).toHaveCount(2); // wave 26: TML + Friendly summaries
   await expect(page.locator("#profile-timeline .timeline-entry").first()).toBeVisible();
   await expect(page.locator("#profile-positions svg")).toHaveCount(1);
-  const membership = page.locator("#membership-status");
-  await expect(membership).toContainText("Membership status is public and can be edited by anyone.");
-  await expect(membership.locator("#membership-select")).toBeVisible();
-  await expect(page.locator("#student-select")).toBeEnabled();
-  const injury = page.locator("#injury-status");
-  await expect(injury).toContainText("Injury details are public and can be edited by anyone.");
-  await expect(injury.getByRole("button", { name: /^(Record|Edit) injury$/ })).toBeVisible();
+  for (const panel of ["membership", "student", "helper", "injury"]) {
+    await expect(page.locator(`#${panel}-status`)).toBeHidden();
+  }
+  await expect(page.locator("#photo-upload, #age-band-select, [data-pos-action='edit']")).toHaveCount(0);
   expect(errors).toEqual([]);
 });
 
-test("the team page renders for anonymous visitors — no login bounce", async ({ page }) => {
+test("private tools redirect anonymous visitors to Admin login", async ({ page }) => {
   const errors = watchErrors(page);
-  await page.goto("./team.html");
-  await expect(page).toHaveURL(/team\.html/); // wave 33: requireCoach() is gone
-  await expect(page.locator("#coach-form")).toHaveCount(0);
-  await expect(page.locator("#team-content")).toBeVisible(); // content or its empty state
+  for (const tool of ["team", "coach", "admin"]) {
+    await page.goto(`./${tool}.html`);
+    await expect(page).toHaveURL(new RegExp(`/login\\.html\\?next=${tool}\\.html$`));
+    await expect(page.locator("#admin-email")).toHaveValue("ycacsoccer@gmail.com");
+  }
   expect(errors).toEqual([]);
 });
 
-test("a live fixture detail opens every panel for anonymous visitors", async ({ page }) => {
+test("a live result shows public match details without admin tools", async ({ page }) => {
   await page.goto("./match.html?id=m006");
   await expect(page).toHaveURL(/match\.html\?id=m006/);
   await expect(page.locator("#match-hero")).toContainText("Corinthians Harbour FC");
   await expect(page.locator("#match-hero")).toContainText(/Official league match|Non-official match/);
-  await expect(page.locator("#signups-panel")).toBeVisible(); // wave 33: public reads signups/match_notes
-  await expect(page.locator("#notes-panel")).toBeVisible();
-  await expect(page.locator("#social-panel")).toBeVisible();
-  await expect(page.locator("#social-label")).toHaveText("Instagram full-time caption");
-  await expect(page.locator("#social-draft")).toHaveValue(/FULL TIME \| 2–2.*[\s\S]*Corinthians Harbour FC/);
-  await expect(page.locator("#social-draft")).toHaveValue(/#YCACPulse #YCAC #YCACSoccer #YokohamaFootball #FootballInJapan/);
-  await expect(page.locator("#settlement-pdf")).toBeEnabled();
-  await expect(page.locator("#match-settlement")).toContainText("Corinthians Harbour FC");
+  for (const panel of ["signups", "notes", "social", "settlement", "squad"]) {
+    await expect(page.locator(`#${panel}-panel`)).toBeHidden();
+  }
   const menu = page.getByRole("navigation", { name: "On this page" }).getByRole("link");
   await expect(menu.nth(1)).toHaveAttribute("href", "#goals-panel");
   await expect(menu.nth(2)).toHaveAttribute("href", "#lineup-panel");
 });
 
-test("the played Kilimanjaro match exposes the squad confirmation flow", async ({ page }) => {
+test("the played Kilimanjaro match shows the recorded lineup, not private tools or reports", async ({ page }) => {
   const errors = watchErrors(page);
   await page.goto("./match.html?id=m007", { waitUntil: "domcontentloaded" });
   await expect(page.locator("#match-hero")).toContainText("Kilimanjaro FC");
-  await expect(page.locator("#squad-panel")).toBeVisible();
-  await expect(page.locator("#squad-pitch .pk-slot")).toHaveCount(11);
-  await expect(page.locator("#squad-pitch .pk-slot.assigned")).toHaveCount(11);
-  await expect(page.locator("#squad-pitch")).toContainText("Muro");
-  await expect(page.locator("#squad-bench [data-played-sub]:checked")).toHaveCount(3);
-  await expect(page.locator("#squad-confirm-hint")).toContainText("confirmed and locked");
-  await expect(page.locator("#squad-confirm-hint")).not.toContainText("unavailable");
-  await expect(page.locator("#settlement-panel")).toContainText("confirmed appearance records");
-  await expect(page.locator("#settlement-panel")).toContainText("YC&AC staff, and players who play in goal");
-  await expect(page.locator("#settlement-panel .settlement-helper-summary")).toContainText(/External Helpers: \d+/);
-  await expect(page.locator(".settlement-table tfoot td").first()).toHaveText("14");
-  const muro = page.locator("#discipline-panel .discipline-match-card", { hasText: "Muro" });
-  await expect(muro).toHaveCount(1);
-  await expect(muro).toContainText(/Team report|League publication/);
-  await expect(page.locator("#discipline-ledger")).toBeHidden();
-  await expect(page.locator("#discipline-panel .discipline-player", { hasText: "Muro" })).toContainText(/yellow card/);
+  await expect(page.locator("#match-lineup .match-player")).toHaveCount(14);
+  await expect(page.locator("#squad-panel")).toBeHidden();
+  await expect(page.locator("#settlement-panel")).toBeHidden();
+  await expect(page.locator("#discipline-panel")).not.toContainText("Team report");
+  await expect(page.locator("#discipline-management")).toBeHidden();
   expect(errors).toEqual([]);
 });
 

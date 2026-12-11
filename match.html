@@ -39,7 +39,12 @@
             <div id="match-lineup"></div>
           </section>
 
-          <section id="signups-panel" class="panel match-panel" hidden>
+          <section id="public-signups-panel" class="panel match-panel" hidden>
+            <div class="section-heading"><div><h2 data-i18n="coachSignups">Signups</h2></div></div>
+            <p id="public-signups-count"></p>
+          </section>
+
+          <section id="signups-panel" class="panel match-panel" data-admin-only hidden>
             <div class="section-heading"><div><h2 data-i18n="coachSignups">Signups</h2></div></div>
             <div id="match-signups"></div>
           </section>
@@ -51,9 +56,18 @@
               <summary data-i18n="disciplineSeasonHistory">Season card history</summary>
               <div id="discipline-ledger"></div>
             </details>
+            <details id="discipline-management" class="discipline-details" hidden>
+              <summary data-i18n="disciplineManage">Manage team reports</summary>
+              <form id="discipline-form" class="signup-add">
+                <label><span data-i18n="signupAddPlayer">Select player</span> <select id="discipline-player" required></select></label>
+                <button class="primary-button small" type="submit" data-i18n="disciplineAdd">Record yellow card</button>
+              </form>
+              <ul id="discipline-reports"></ul>
+              <p id="discipline-save-status" class="signup-notice" role="status"></p>
+            </details>
           </section>
 
-          <section id="squad-panel" class="panel match-panel" hidden>
+          <section id="squad-panel" class="panel match-panel" data-admin-only hidden>
             <div class="section-heading">
               <div><h2 data-i18n="matchSquad">Match squad</h2></div>
               <div class="squad-controls">
@@ -107,7 +121,7 @@
             </div>
           </section>
 
-          <section id="settlement-panel" class="panel match-panel" aria-labelledby="settlement-title" hidden>
+          <section id="settlement-panel" class="panel match-panel" aria-labelledby="settlement-title" data-admin-only hidden>
             <div class="section-heading">
               <h2 id="settlement-title" data-i18n="matchSettlementTitle">Participation &amp; Fee Settlement</h2>
               <button id="settlement-pdf" type="button" class="quiet-button small" data-i18n="matchSettlementPdf">Share PDF</button>
@@ -146,12 +160,12 @@
             <div id="match-league"></div>
           </section>
 
-          <section id="notes-panel" class="panel match-panel" hidden>
+          <section id="notes-panel" class="panel match-panel" data-admin-only hidden>
             <div class="section-heading"><div><h2 data-i18n="matchReview">Coach's review</h2></div></div>
             <div id="match-notes"></div>
           </section>
 
-          <section id="band-panel" class="panel match-panel" hidden>
+          <section id="band-panel" class="panel match-panel" data-admin-only hidden>
             <div class="section-heading"><div>
               <h2 data-i18n="bandTitle">BAND sign-up drafts</h2>
               <p class="fc-intro" data-i18n="bandIntro">Copy a bilingual description into your BAND event. Meeting is 60 minutes and warm-up 40 minutes before kickoff. Defaults: 11-a-side, 40 minutes each half. Edit as needed; drafts are not saved or posted automatically.</p>
@@ -161,7 +175,7 @@
             <p id="band-status" class="signup-notice" role="status" aria-live="polite"></p>
           </section>
 
-          <section id="reminder-panel" class="panel match-panel" hidden>
+          <section id="reminder-panel" class="panel match-panel" data-admin-only hidden>
             <div class="section-heading"><div>
               <h2 data-i18n="reminderTitle">Pre-Match Reminder</h2>
               <p class="fc-intro" data-i18n="reminderIntro">A bilingual draft based on match details, the forecast and today's date in Japan. Check the latest standings, squad, default timings and format before sharing. Edits are not saved or posted automatically.</p>
@@ -173,7 +187,7 @@
             <p id="reminder-status" class="signup-notice" role="status" aria-live="polite"></p>
           </section>
 
-          <section id="social-panel" class="panel match-panel" hidden>
+          <section id="social-panel" class="panel match-panel" data-admin-only hidden>
             <div class="section-heading"><div>
               <h2 data-i18n="socialTitle">Social Media Helper</h2>
               <p class="fc-intro" data-i18n="socialIntro">An English Instagram caption based on this match. Review and edit before sharing. Edits are not saved or posted automatically.</p>
@@ -197,7 +211,6 @@
     <script src="standings.js"></script>
     <script src="fixtures.js"></script>
     <script src="league.js"></script>
-    <script src="team-bookings.js"></script>
     <script src="discipline.js"></script>
     <script src="forecast.js"></script>
     <script src="auth.js"></script>

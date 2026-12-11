@@ -37,8 +37,7 @@ jobs:
         run: npx playwright install --with-deps chromium
 
       # check:syntax → unit tests → the 5 secret-free verifiers → Playwright E2E.
-      # The 9 service-key suites (they create ephemeral users and write rows)
-      # stay local: `npm run verify:live` on the machine that holds .env.
+      # Run the live permission check separately after applying the access migration.
       - name: Verify
         run: npm run verify
 

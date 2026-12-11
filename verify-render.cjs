@@ -68,7 +68,7 @@ const check = (ok, label, detail = "") => {
   // One chip per played match of each bucket — derived from the same live rows
   // the render consumed, so a newly recorded match grows the chart instead of
   // failing a stale hardcoded count (m006 broke `=== 4` in CI).
-  const played = await YCACData.select("matches", "select=*&order=date")
+  const played = await YCACData.select("public_matches", "select=*&order=date")
     .then((rows) => rows.filter((row) => YCACStats.isFinal(row)))
     .catch(() => null);
   const countFor = (competition) => (played || []).filter((row) => row.competition === competition).length;
@@ -91,14 +91,7 @@ const check = (ok, label, detail = "") => {
     "KPI strips render 3 rate tiles per panel", `TML goals/game ${firstKpiValue}`);
   check(!/attendance/i.test(tmlKpi + fndKpi), "no attendance tile in either KPI strip");
 
-  // Current injuries change as players recover; compare the rendered cards with
-  // the live rows rather than the original four seeded in October.
-  const injuries = await YCACData.select("injuries", "select=*&order=since_date").catch(() => null);
-  const injuryCards = (el("injury-list").innerHTML.match(/injury-card/g) || []).length;
-  const injuryLinks = Array.isArray(injuries) && injuries.every((row) => el("injury-list").innerHTML.includes(`player.html?id=${encodeURIComponent(row.player_id)}`));
-  check(Array.isArray(injuries) && injuryCards === injuries.length && injuryLinks
-    && el("squad-status").hidden === (injuries.length === 0),
-  "squad status: current injuries rendered", `${injuryCards}/${injuries?.length ?? "?"} cards`);
+  check(el("squad-status").hidden && !el("injury-list").innerHTML, "public homepage hides injuries");
 
   // wave 21 — attendance is no longer presented: the page ships no attendance
   // containers and render() never queries one (a stray reference would land in
@@ -111,7 +104,7 @@ const check = (ok, label, detail = "") => {
   check(!anyAttendance, "no rendered output mentions attendance");
 
   // Players without a recorded age band do not appear in the band counts.
-  const agedPlayers = await YCACData.select("players", "select=age_band,active")
+  const agedPlayers = await YCACData.select("public_players", "select=age_band,active")
     .then((rows) => rows.filter((row) => row.active !== false && YCACAgeBands.ORDER.includes(row.age_band)).length);
   const ageDistribution = el("age-distribution").innerHTML;
   const ageRows = (ageDistribution.match(/class="age-row /g) || []).length;
@@ -120,7 +113,7 @@ const check = (ok, label, detail = "") => {
   check(ageTotal === agedPlayers, "age distribution covers every active player with a known age band", `${ageTotal}/${agedPlayers} players`);
 
   check(el("fixtures").innerHTML.includes("fixture") || el("fixtures").innerHTML.includes("No data"), "fixtures render (or empty state)", `${(el("fixtures").innerHTML.match(/class="fixture"/g) || []).length} fixtures`);
-  const memberSquad = await YCACData.select("players", "select=id&or=(is_ycac_member.eq.true,is_ycac_staff.eq.true)");
+  const memberSquad = await YCACData.select("public_players", "select=id&or=(is_ycac_member.eq.true,is_ycac_staff.eq.true)");
   const memberCards = el("squad-chips").innerHTML;
   const cardCount = (memberCards.match(/class="core-player-card"/g) || []).length;
   check(cardCount === memberSquad.length && memberSquad.every(({ id }) => memberCards.includes(`player.html?id=${encodeURIComponent(id)}"`)),

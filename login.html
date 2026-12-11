@@ -21,16 +21,20 @@
     <main class="login-main">
       <section class="login-panel" aria-labelledby="login-heading">
         <p class="eyebrow" data-i18n="coachEyebrow">Team tool</p>
-        <h1 id="login-heading" data-i18n="loginHeading">Coach access</h1>
-        <p id="login-need-coach" class="login-notice" hidden data-i18n="loginNeedCoach">This account does not have coach access.</p>
+        <h1 id="login-heading" data-i18n="loginHeading">Admin access</h1>
+        <p id="login-need-coach" class="login-notice" hidden data-i18n="loginNeedCoach">This account does not have admin access.</p>
 
         <!-- signed out -->
         <div id="login-signed-out">
           <div class="login-cards single">
             <article class="login-card">
-              <h2 data-i18n="loginCoachTitle">Coach</h2>
+              <h2 data-i18n="loginCoachTitle">Administrator</h2>
               <p data-i18n="loginCoachCopy">Manage fixtures, players, signups, squads and team content.</p>
               <form id="coach-form">
+                <label class="login-field">
+                  <span data-i18n="loginEmail">Email</span>
+                  <input id="admin-email" type="email" name="username" autocomplete="username" readonly />
+                </label>
                 <label class="login-field">
                   <span data-i18n="loginPassword">Password</span>
                   <input id="coach-password" type="password" autocomplete="current-password" required data-i18n-placeholder="loginPassword" placeholder="Password" />

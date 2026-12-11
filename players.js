@@ -105,6 +105,9 @@
   }
 
   (async () => {
+    const admin = await window.YCACAuth?.isCoach();
+    $("student-filter-row").hidden = !admin;
+    $("external-helper-filter-row").hidden = !admin;
     for (const filter of ["membership-filter", "student-filter", "external-helper-filter"]) {
       $(filter).addEventListener("change", () => { if (state.season) renderGrid(); });
     }
@@ -115,11 +118,11 @@
     if (window.YCACI18n) YCACI18n.onChange(() => renderAll());
     try {
       const [players, matches, appearances, goals, injuries] = await Promise.all([
-        YCACData.select("players", "select=*&order=display_name"),
-        YCACData.select("matches", "select=*&order=date"),
+        YCACData.select(admin ? "players" : "public_players", "select=*&order=display_name"),
+        YCACData.select("public_matches", "select=*&order=date"),
         YCACData.select("appearances", "select=*"),
         YCACData.select("goals", "select=*"),
-        YCACData.select("injuries", "select=player_id").catch(() => []), // badge only: never block the grid
+        admin ? YCACData.select("injuries", "select=player_id").catch(() => []) : [],
       ]);
       state.injured = new Set(injuries.map((row) => row.player_id));
       state.season = YCACStats.computeSeason({ players, matches, appearances, goals });

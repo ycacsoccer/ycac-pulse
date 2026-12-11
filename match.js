@@ -16,7 +16,7 @@
   const FORMATION_NAMES = { 433: "4-3-3", 4231: "4-2-3-1", 442: "4-4-2", 352: "3-5-2" };
 
   const state = {
-    mode: "loading", // loading | ok | missing | error
+    mode: "loading", admin: false, confirmedCount: null, teamBookings: [], bookingBusy: false, // loading | ok | missing | error
     match: null, allMatches: [], apps: [], allAppearances: [], goals: [], allGoals: [], signups: [], notes: [], savedSquad: [], injuries: [],
     playersById: new Map(), seasonIndex: new Map(), discipline: [], bandDrafts: null, reminderDraft: null, socialDraft: null,
   };
@@ -273,7 +273,7 @@
     if (panel.hidden) { state.discipline = []; return; }
     state.discipline = YCACDiscipline.ledger(feed, {
       date: state.match.date, upcoming: !isFinal(state.match), matches: state.allMatches, today: todayISO(),
-      players: [...state.playersById.values()], reports: window.YCACTeamBookings || [],
+      players: [...state.playersById.values()], reports: state.teamBookings,
     });
     const source = (card) => t(card.source === "team" ? "disciplineTeamReport" : "disciplineLeagueReport");
     const final = isFinal(state.match);
@@ -299,6 +299,47 @@
       </article>`;
     }).join("");
     $("discipline-ledger").innerHTML = `<p class="fc-intro">${esc(t("disciplineRule"))}</p><p class="admin-note">${esc(t("disciplineSource", { date: formatDate(feed.updated) }))}</p>${rows}`;
+    renderTeamBookings();
+  }
+
+  function renderTeamBookings() {
+    const target = $("discipline-management");
+    target.hidden = !state.admin || !isFinal(state.match);
+    if (target.hidden) return;
+    const select = $("discipline-player");
+    const selected = select.value;
+    const players = [...state.playersById.values()].sort((a, b) => a.display_name.localeCompare(b.display_name));
+    select.innerHTML = players.map((player) => `<option value="${esc(player.id)}">${esc(player.display_name)}</option>`).join("");
+    if (state.playersById.has(selected)) select.value = selected;
+    $("discipline-reports").innerHTML = state.teamBookings.filter((row) => row.match_id === state.match.id).map((row) =>
+      `<li>${esc(playerName(row.player_id))} <button type="button" class="quiet-button small" data-remove-booking="${esc(row.id)}">${esc(t("adminDelete"))}</button></li>`
+    ).join("");
+  }
+
+  async function changeTeamBooking(id) {
+    if (!state.admin || state.bookingBusy || $("discipline-management").hidden) return;
+    const playerId = $("discipline-player").value;
+    if (id ? !window.confirm(t("disciplineRemoveConfirm")) : !state.playersById.has(playerId)) return;
+    const status = $("discipline-save-status");
+    state.bookingBusy = true;
+    try {
+      const match_id = state.match.id;
+      const rows = id
+        ? await YCACData.remove("team_bookings", `id=eq.${encodeURIComponent(id)}&match_id=eq.${encodeURIComponent(match_id)}`)
+        : await YCACData.insert("team_bookings", { match_id, player_id: playerId });
+      if (rows?.length !== 1 || rows[0].match_id !== match_id || (id ? rows[0].id !== id : rows[0].player_id !== playerId)) {
+        throw new Error("Could not verify team booking change");
+      }
+      if (id) state.teamBookings = state.teamBookings.filter((row) => row.id !== id);
+      else state.teamBookings.push(rows[0]);
+      renderDiscipline();
+      status.textContent = t("adminSaved");
+    } catch (error) {
+      console.error(error);
+      status.textContent = t("adminSaveFail");
+    } finally {
+      state.bookingBusy = false;
+    }
   }
 
   const suspendedPlayer = (id) => {
@@ -669,7 +710,7 @@
   /* Write the change first, then re-render both panels — the picker roster
      badges come from the same state.signups so they follow automatically. */
   async function setSignupStatus(playerId, status) {
-    if (squadLocked() || !SIGNUP_STATES.includes(status)) return;
+    if (!state.admin || squadLocked() || !SIGNUP_STATES.includes(status)) return;
     const name = squadPlayer(playerId).display_name;
     try {
       await YCACData.update("signups", { status, responded_at: new Date().toISOString(), entered_by: email() }, `match_id=eq.${state.match.id}&player_id=eq.${playerId}`);
@@ -686,7 +727,7 @@
   }
 
   async function removeSignup(playerId) {
-    if (squadLocked()) return;
+    if (!state.admin || squadLocked()) return;
     const name = squadPlayer(playerId).display_name;
     try {
       await YCACData.remove("signups", `match_id=eq.${state.match.id}&player_id=eq.${playerId}`);
@@ -702,7 +743,7 @@
   }
 
   async function addSignup() {
-    if (squadLocked()) return;
+    if (!state.admin || squadLocked()) return;
     const playerId = $("signup-player")?.value;
     const status = $("signup-status")?.value || "confirmed";
     if (!playerId) return;
@@ -755,7 +796,7 @@
   const setSquadStatus = (key, vars) => { squad.status = { key, vars }; $("squad-status").textContent = t(key, vars); };
   const squadReady = () => Boolean(state.match && Object.prototype.hasOwnProperty.call(state.match, "squad_confirmed_at"));
   const squadLocked = () => Boolean(state.match?.squad_confirmed_at);
-  const squadBusy = () => squadLocked() || squad.saving || squad.confirming || squad.stale;
+  const squadBusy = () => !state.admin || squadLocked() || squad.saving || squad.confirming || squad.stale;
   const squadPlayer = (id) => state.playersById.get(id) || { id, display_name: id };
   const activePlayers = () => [...state.playersById.values()].filter((player) => player.active !== false);
 
@@ -1006,7 +1047,7 @@
   }
 
   async function saveMatchSquad({ forConfirmation = false } = {}) {
-    if (squadLocked() || squad.saving || squad.stale || (squad.confirming && !forConfirmation)) return null;
+    if (!state.admin || squadLocked() || squad.saving || squad.stale || (squad.confirming && !forConfirmation)) return null;
     const starters = squad.slots.map((slot) => slot.playerId).filter(Boolean);
     const subs = squad.subs.filter(Boolean);
     if (!starters.length) { setSquadStatus("pickerStatusNeedXI"); return null; }
@@ -1385,21 +1426,25 @@
     const panels = [...$("match-content").querySelectorAll(".match-panel")];
     const ready = state.mode === "ok";
     $("match-nav").hidden = !ready;
-    for (const panel of panels) panel.hidden = !ready;
+    for (const panel of panels) panel.hidden = !ready || (!state.admin && panel.hasAttribute("data-admin-only"));
     if (!ready) return;
-    renderBand();
     const forecast = renderForecast();
-    renderReminder(forecast);
-    renderSocial();
     renderDiscipline();
-    renderSquad();
     renderLineup();
     renderGoals();
     renderContext();
     renderH2H();
     renderLeague();
-    renderSignups();
-    renderNotes();
+    $("public-signups-panel").hidden = state.admin || isFinal(state.match) || state.confirmedCount === null;
+    $("public-signups-count").textContent = state.confirmedCount === null ? "" : t("matchConfirmedCount", { n: state.confirmedCount });
+    if (state.admin) {
+      renderSquad();
+      renderSignups();
+      renderNotes();
+      renderBand();
+      renderReminder(forecast);
+      renderSocial();
+    }
     $("match-nav-links").innerHTML = [
       `<li><a href="#match-hero">${esc(t("matchNavOverview"))}</a></li>`,
       ...panels.filter((panel) => !panel.hidden).map((panel) => {
@@ -1432,6 +1477,11 @@
   });
   $("social-copy").addEventListener("click", copySocial);
   $("settlement-pdf").addEventListener("click", exportSettlement);
+  $("discipline-form").addEventListener("submit", (event) => { event.preventDefault(); changeTeamBooking(); });
+  $("discipline-reports").addEventListener("click", (event) => {
+    const button = event.target.closest("[data-remove-booking]");
+    if (button) changeTeamBooking(button.dataset.removeBooking);
+  });
 
   $("squad-formation").addEventListener("change", (event) => {
     if (squadBusy()) return;
@@ -1516,22 +1566,27 @@
     if (!VALID_ID.test(id)) { showMissing(); return; }
 
     try {
-      const [matches, apps, goals, signups, notes, players, savedSquad, injuries] = await Promise.all([
-        YCACData.select("matches", "select=*"), // all fixtures: the forecast needs history + standings context
-        YCACData.select("appearances", "select=*,players(id,display_name,shirt_number,photo_path,primary_position)"), // all: lineup by match + Suggest weighs history
+      state.admin = await YCACAuth.isCoach();
+      const privateRead = (table, query) => state.admin ? YCACData.select(table, query) : [];
+      const [matches, apps, goals, signups, notes, players, savedSquad, injuries, teamBookings] = await Promise.all([
+        YCACData.select(state.admin ? "matches" : "public_matches", "select=*"), // forecast needs history and fixtures
+        YCACData.select("appearances", "select=*"),
         YCACData.select("goals", "select=*"), // all goals: form scorers + head-to-head scorers
-        YCACData.select("signups", `select=*,players(id,display_name,shirt_number,photo_path)&match_id=eq.${id}`), // public: signups panel + picker badges
-        YCACData.select("match_notes", `select=*&match_id=eq.${id}`), // public: notes panel
-        YCACData.select("players", "select=*"),
-        YCACData.select("saved_squads", `select=*&match_id=eq.${id}&order=saved_at`), // public: saved squad for the picker
-        YCACData.select("injuries", "select=*"), // public (wave 33): the coverage line's injury note
+        privateRead("signups", `select=*,players(id,display_name,shirt_number,photo_path)&match_id=eq.${id}`),
+        privateRead("match_notes", `select=*&match_id=eq.${id}`),
+        YCACData.select(state.admin ? "players" : "public_players", "select=*"),
+        privateRead("saved_squads", `select=*&match_id=eq.${id}&order=saved_at`),
+        privateRead("injuries", "select=*"),
+        privateRead("team_bookings", "select=*"),
       ]);
       const match = matches.find((row) => row.id === id);
       if (!match) { showMissing(); return; }
       state.match = match;
       if (isFinal(match)) $("settlement-panel").after($("signups-panel"), $("notes-panel"));
       state.allMatches = matches;
-      state.apps = apps.filter((row) => row.match_id === id);
+      state.playersById = new Map(players.map((player) => [player.id, player]));
+      state.apps = apps.filter((row) => row.match_id === id)
+        .map((row) => ({ ...row, players: state.playersById.get(row.player_id) || null }));
       state.allAppearances = apps;
       state.goals = goals.filter((row) => row.match_id === id);
       state.allGoals = goals;
@@ -1539,8 +1594,11 @@
       state.notes = notes;
       state.savedSquad = savedSquad;
       state.injuries = injuries;
-      state.playersById = new Map(players.map((player) => [player.id, player]));
-      if (window.YCACStats) {
+      state.teamBookings = teamBookings;
+      if (!state.admin && !isFinal(match)) {
+        state.confirmedCount = await YCACData.rpc("confirmed_signup_count", { p_match_id: id }).catch(() => null);
+      }
+      if (state.admin && window.YCACStats) {
         // tiers for the core-weighted "Suggest squad" (same engine as the coach dashboard)
         state.seasonIndex = new Map(YCACStats.computeSeason({ players, matches, appearances: apps, goals })
           .players.map((entry) => [entry.id, entry]));

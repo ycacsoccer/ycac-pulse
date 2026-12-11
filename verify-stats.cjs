@@ -50,7 +50,7 @@ const show = (stat, total) => `${stat}/${total}`;
 
 async function main() {
   const [players, matches, appearances, goals] = await Promise.all(
-    ["players", "matches", "appearances", "goals"].map((table) => grab(table)));
+    ["public_players", "public_matches", "appearances", "goals"].map((table) => grab(table)));
   const kilimanjaro = matches.find((match) => match.id === "m007");
   const jetro = matches.find((match) => match.id === "m008");
   const albion = matches.find((match) => match.id === "m009");

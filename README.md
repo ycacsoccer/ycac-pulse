@@ -50,39 +50,28 @@ The plan (10 requirements mapped to screens) and the reasoning behind it live in
 
 ## Data backend
 
+Public visitors do not need an account and cannot write to Pulse. Choose **Admin login**
+and use the `ycacsoccer@gmail.com` account and its Supabase password to manage matches,
+players, signups, private notes, injuries, and settlements. The club account's verified
+Auth user ID is the only administrator.
+
 1. Create a free account at [supabase.com](https://supabase.com) and a new project (any name/region).
-2. In the dashboard open **SQL Editor** → paste the contents of each file in `supabase/migrations/`
-   in filename order — `0001_init.sql` (fresh projects only), then `0002_injuries.sql`,
-   `0003_player_age_band.sql`, `0004_public_access.sql`, `0005_confirmed_squads.sql`,
-   `0006_player_membership.sql` and `0007_match_participation.sql` — → **Run**.
-   (`0002` is idempotent — safe to re-run — and ends with a `select` that reports `injuries ready / 4`.)
-   (`0003` is also idempotent and must be applied before age groups can be saved from a player page.)
-   (`0004` is idempotent too — it opens every site table to public view + write and leaves only
-   `coach_roster` locked.)
-   (`0006` adds nullable YC&AC membership status without classifying any existing player;
-   apply it before saving membership from a profile.)
-   (`0007` adds student status and official-match status. It marks existing TML matches
-   official and friendlies non-official; edit either classification in Admin → Matches.
-   Student status starts as unknown and can be set on each player’s profile.)
-   (Or install the Supabase CLI and run `supabase db push` from this folder.)
-3. **Authentication → Users → Add user** (tick *Auto confirm*), optionally once:
-   - your **coach account** — your own email. Since the access flip every page and write works
-     without logging in; the login exists only so saved rows are attributed to a person
-     (`entered_by` / `updated_by` / `saved_by`).
-4. In **SQL Editor** register the coach (used for that attribution via `is_coach()`):
-   `insert into coach_roster (email) values ('you@yourmail.com');`
-   (`coach_roster` is the one table that stays private — it maps coach emails to auth users.)
-5. **Project Settings → API Keys**: copy the keys into place.
+2. For a new project, create and verify the `ycacsoccer@gmail.com` user in
+   **Authentication → Users**, with a password set in Supabase.
+3. Apply the migrations in filename order in **SQL Editor** or with `supabase db push`.
+   On an existing published site, apply `0010_public_read_models.sql` first,
+   publish the frontend that uses `public_players` and `public_matches`, then apply
+   `0011_admin_writes.sql`. Before kickoff in Japan time, the public match page shows
+   only the confirmed signup total.
+4. **Project Settings → API Keys**: copy the keys into place.
    - **Project URL** (`https://<ref>.supabase.co`) → `config.js` → `supabaseUrl`
    - **Publishable key** (`sb_publishable_…`, the browser-safe replacement for the old *anon
      public* key) → `config.js` → `supabaseAnonKey`
-   - the coach account email → `config.js` → `coachEmail` (and `teamEmail` if you keep a shared
-     login; the login forms are password-only — the addresses are never typed)
    - **Secret key** (`sb_secret_…`, click the eye to reveal) is the old *service_role* equivalent:
      use it only as the `SUPABASE_SERVICE_ROLE_KEY` environment variable for the migration below —
      it bypasses RLS, so it must never go into `config.js` or any committed file.
      (The *Legacy anon, service_role* tab holds the old JWT-style keys; we don't need them.)
-6. Import the existing sheet data — put both values in the local **`.env`** file (template is
+5. Import the existing sheet data — put both values in the local **`.env`** file (template is
    already in the folder, and `.gitignore` keeps it out of any future repository):
    ```powershell
    SUPABASE_URL=https://<ref>.supabase.co
@@ -145,13 +134,13 @@ failure:
 
 ```powershell
 npm run verify        # gates 1–4
-npm run verify:live   # + the 9 suites that hold SUPABASE_SERVICE_ROLE_KEY in .env
+npm run verify:live   # also checks the production access lockdown
 ```
 
-The other nine verifiers (`verify-import`, `auth`, `coach`, `profiles`, `admin`, `match`, `team`,
-`picker`, `injuries`) probe the public-access contract, create ephemeral users and write/restore
-rows against the real project, so they only run where `.env` exists: `npm run verify:live`, before
-you push.
+Run `npm run test:verify:live` after applying the access lockdown: it checks the public
+views and signup-count RPC, and confirms private reads and write requests are denied.
+Admin and non-admin database roles are covered in the isolated database tests. The
+older service-key verifiers were written for the earlier access model and are no longer run.
 
 > `verify-stats.cjs` carries an `EXPECTED` snapshot of the database (row counts, tier buckets).
 > Entering a new match or editing the roster makes it fail **on purpose** — bump that block in the
@@ -167,7 +156,7 @@ you push.
 - **Post-deploy smoke** (same workflow, `npm run test:smoke`): polls `build-info.json` until the
   published commit matches the pushed SHA, then loads the public pages against live data —
   3 KPI tiles, no attendance surface, player cards, a real profile, no horizontal overflow, the
-  build-info badge, and team pages rendering publicly (no more login bounce).
+  build-info badge, and Admin login redirects for the private Team, Coach and Admin pages.
 
 **Workflow rule:** change → pre-commit (`verify:fast`) → push → CI `verify` → CI builds + deploys
 → CI smoke-tests the published site. If any step is red, nothing ships.
@@ -204,15 +193,13 @@ Google Sheets any more. The two original workbooks are a read-only archive: keep
 **Anyone with the link: Viewer**. `migrate-from-sheets.cjs` (the one-time Phase 1 import) is the
 only script that still knows their gviz URL.
 
-Each player's profile has an **Injury status** panel to record an injury, edit its details and
-expected return, or mark the player recovered. Injury details are public and publicly editable
-under the existing access policy. Recovery removes the current record; no injury history is
+In Admin mode, each player's profile has an **Injury status** panel to record an injury, edit its
+details and expected return, or mark the player recovered. Recovery removes the current record; no injury history is
 kept. The editor detects a concurrent change and asks the user to reload rather than overwrite it.
 The Admin injuries list links to the same editor.
 
-Each profile also has a **YC&AC membership** selector: unknown, member or non-member.
-Existing players start as unknown. Membership status is public and publicly editable under
-the existing players access policy.
+The **YC&AC membership** badge is public. The administrator can set the status to
+unknown, member or non-member in the profile.
 
 League-wide data comes from the competition: cross-fixtures aren't in our database, so
 **`npm run update:standings`** pulls the published Division 3 standings + top scorers from

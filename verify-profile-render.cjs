@@ -33,8 +33,8 @@ const get = async (path) => {
 (async () => {
   // --- 1. pick the test player: most absences, but at least one appearance ---
   const [players, matches, appearances, goals] = await Promise.all([
-    get("players?select=*&order=display_name"),
-    get("matches?select=*&order=date"),
+    get("public_players?select=*&order=display_name"),
+    get("public_matches?select=*&order=date"),
     get("appearances?select=*"),
     get("goals?select=*"),
   ]);
@@ -148,12 +148,12 @@ const get = async (path) => {
     && hero.includes("Appearance rate") && hero.includes("Goals") && hero.includes("Assists"),
   "hero splits TML + Friendly apps/rate/goals/assists", `${summaries} summaries`);
 
-  // wave 33: the editor controls are public — Edit shows, the editor stays
-  // closed until tapped; the photo upload + age editor open for everyone.
-  check(el("profile-positions").innerHTML.includes('data-pos-action="edit"') && !el("profile-positions").innerHTML.includes("data-pos-mode"),
-    "public profile: diagram with the Edit control, editor closed");
-  check(hero.includes('id="photo-upload"') && hero.includes('id="age-band-select"'),
-    "public profile: photo upload + age editor controls present");
+  check(!el("profile-positions").innerHTML.includes("data-pos-action") && !el("profile-positions").innerHTML.includes("data-pos-mode"),
+    "public profile: diagram without editor controls");
+  check(!hero.includes('id="photo-upload"') && !hero.includes('id="age-band-select"'),
+    "public profile: photo and age are read-only");
+  check(players.every((player) => !Object.hasOwn(player, "is_student") && !Object.hasOwn(player, "is_external_helper")),
+    "public player projection does not expose private flags");
 
   const stats = el("profile-stats").innerHTML;
   check(stats.includes("Goals / game") && stats.includes("Appearance rate") && stats.includes(">TML<") && stats.includes(">Friendly<") && stats.includes(">All<"),
@@ -205,8 +205,12 @@ const get = async (path) => {
     check(false, "no scorer has goals in both competitions to badge-check");
   }
 
-  // --- 6. wave 33: position editor drives the same way for everyone ---------
+  // --- 6. admin position editor with simulated authorization and writes -----
   const posMap = require("./positionmap.js");
+  global.YCACAuth.isCoach = async () => true;
+  const realSelect = global.YCACData.select;
+  global.YCACData.select = (table, query) => table === "injuries" ? Promise.resolve([])
+    : realSelect(table === "players" ? "public_players" : table, query);
   delete require.cache[require.resolve("./player.js")];
   // wipe listeners recorded by the earlier instances so only the fresh
   // instance below reacts to the dispatches
@@ -218,7 +222,7 @@ const get = async (path) => {
     await new Promise((resolve) => setTimeout(resolve, 100));
   }
   const posPanel = () => el("profile-positions").innerHTML;
-  check(posPanel().includes('data-pos-action="edit"'), "profile shows the public Edit positions control");
+  check(posPanel().includes('data-pos-action="edit"'), "admin profile shows the Edit positions control");
   check(!posPanel().includes("data-pos-mode"), "default view has no editor until Edit is tapped");
 
   const firePos = (type, event) => ((elements.get("profile-positions").listeners || {})[type] || []).forEach((fn) => fn(event));

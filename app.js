@@ -284,12 +284,13 @@ document.querySelector("#match-type-filter").addEventListener("change", (event) 
 });
 (async () => {
   try {
+    const admin = await window.YCACAuth?.isCoach();
     const [players, matches, appearances, goals, injuries] = await Promise.all([
-      YCACData.select("players", "select=*&order=display_name"),
-      YCACData.select("matches", "select=*&order=date"),
+      YCACData.select("public_players", "select=*&order=display_name"),
+      YCACData.select(admin ? "matches" : "public_matches", "select=*&order=date"),
       YCACData.select("appearances", "select=*"),
       YCACData.select("goals", "select=*"),
-      YCACData.select("injuries", "select=*&order=since_date").catch(() => []), // supplementary: never block the dashboard
+      admin ? YCACData.select("injuries", "select=*&order=since_date").catch(() => []) : [],
     ]);
     dashboardData = { players, matches, appearances, goals, injuries };
     render(dashboardData);

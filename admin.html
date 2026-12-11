@@ -20,7 +20,7 @@
       <label class="lang-switch"><select id="lang-select" data-lang-select aria-label="Language"></select></label>
     </header>
 
-    <main class="coach-main admin-main">
+    <main class="coach-main admin-main" hidden>
       <section class="coach-hero">
         <p class="eyebrow" data-i18n="coachEyebrow">Team tool</p>
         <h1 data-i18n="adminHeading">Admin</h1>
@@ -110,7 +110,7 @@
           <div><p class="eyebrow" data-i18n="adminInjuries">Injuries</p><h2 data-i18n="injuriesTitle">Current injuries</h2></div>
         </div>
         <p class="admin-note" data-i18n="adminInjuriesNote">Shown on the public index and player profiles. Removing a row clears the injury — history is not kept.</p>
-        <p class="admin-note" data-i18n="injuryPublicNote">Injury details are public and can be edited by anyone.</p>
+        <p class="admin-note" data-i18n="injuryPublicNote">Injury details are visible only in Admin mode.</p>
         <form id="injury-form" class="injury-form">
           <label class="field"><span data-i18n="player">Player</span><select id="injury-player" required></select></label>
           <label class="field"><span data-i18n="injuryDetail">Injury</span><input id="injury-detail" type="text" required data-i18n-placeholder="injuryDetailPh" placeholder="e.g. Minor knee injury" /></label>
