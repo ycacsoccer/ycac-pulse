@@ -59,9 +59,6 @@ async function main() {
   const confirmed = Boolean(kilimanjaro?.squad_confirmed_at);
   const matchApps = appearances.filter((row) => row.match_id === "m007");
   const baselineApps = confirmed ? appearances.filter((row) => row.match_id !== "m007") : appearances;
-  const savedSquads = confirmed ? await grab("saved_squads", "select=*&match_id=eq.m007&active=eq.true") : [];
-  const jetroConfirmed = Boolean(jetro?.squad_confirmed_at);
-  const jetroSquad = jetroConfirmed ? await grab("saved_squads", "select=*&match_id=eq.m008&active=eq.true") : [];
 
   // signups is a team-only table; the tier engine doesn't need it (tiers come
   // from appearances alone), so the public snapshot passes none.
@@ -83,8 +80,17 @@ async function main() {
   check("Baseline players used", baseline.counts.used, EXPECTED.counts.used);
   check("31 Oct result", kilimanjaro ? `${kilimanjaro.ycac_goals}–${kilimanjaro.opponent_goals}` : "MISSING", "2–2");
   check("31 Oct scorers", goals.filter((goal) => goal.match_id === "m007").map((goal) => goal.scorer_id).sort().join(","), "masashi,ryu");
+  check("31 Oct squad confirmed", confirmed, true);
+  check("31 Oct starting XI", matchApps.filter((row) => row.role === "starter").map((row) => row.player_id).sort().join(","),
+    "daichi,hitoshi,jude,murat,rick,ryu,ryuichi_shiba,shouchi,take,takeru,urabe");
+  check("31 Oct substitutes who played", matchApps.filter((row) => row.role === "sub").map((row) => row.player_id).sort().join(","), "masashi,shinnosuke,umit");
   check("15 Nov result", jetro ? `${jetro.ycac_goals}–${jetro.opponent_goals}` : "MISSING", "1–2");
   check("15 Nov scorer", goals.filter((goal) => goal.match_id === "m008").map((goal) => goal.scorer_id).sort().join(","), "ryoga");
+  check("15 Nov squad confirmed", Boolean(jetro?.squad_confirmed_at), true);
+  const jetroApps = appearances.filter((row) => row.match_id === "m008");
+  check("15 Nov starting XI", jetroApps.filter((row) => row.role === "starter").map((row) => row.player_id).sort().join(","),
+    "daichi,hiramatsu,hitoshi,ito_taiyo,jude,kosei,masashi,rick,ryoga,take,urabe");
+  check("15 Nov substitutes who played", jetroApps.filter((row) => row.role === "sub").map((row) => row.player_id).sort().join(","), "chevy,mo,shouchi,umit");
   check("21 Nov result", albion ? `${albion.ycac_goals}–${albion.opponent_goals}` : "MISSING", "5–0");
   check("21 Nov scorers", goals.filter((goal) => goal.match_id === "m009").map((goal) => goal.scorer_id).sort().join(","), "jude,kosei,masashi,mo,rick");
   check("21 Nov squad confirmed", Boolean(albion?.squad_confirmed_at), true);
@@ -92,15 +98,6 @@ async function main() {
   check("21 Nov starting XI", albionApps.filter((row) => row.role === "starter").map((row) => row.player_id).sort().join(","),
     "hiramatsu,hitoshi,jude,kosei,masashi,rick,ryuichi_shiba,shinnosuke,shouchi,umit,urabe");
   check("21 Nov substitutes who played", albionApps.filter((row) => row.role === "sub").map((row) => row.player_id).sort().join(","), "chevy,hubert,mo");
-  check("15 Nov squad confirmed", jetroConfirmed, true);
-  if (jetroConfirmed) {
-    const groups = new Set(jetroSquad.map((row) => row.saved_squad_id));
-    const picked = jetroSquad.filter((row) => row.selection_type === "starter" || (row.selection_type === "sub" && row.played === true));
-    const signature = (rows, roleKey) => rows.map((row) => `${row.player_id}:${row[roleKey]}`).sort().join(",");
-    check("15 Nov confirmed squad groups", groups.size, 1);
-    check("15 Nov confirmed starting XI", jetroSquad.filter((row) => row.selection_type === "starter").length, 11);
-    check("15 Nov confirmed appearances", signature(appearances.filter((row) => row.match_id === "m008"), "role"), signature(picked, "selection_type"));
-  }
   // The league listed this under "YC&AC" by mistake; the user confirmed Pulse.
   check("6 Dec fixture details", bfc ? `${bfc.date}|${bfc.opponent}|${bfc.competition}|${bfc.home_away}|${bfc.kickoff}` : "MISSING",
     "2026-12-06|BFC Tokyo|TML Division 3|home|11:00");
@@ -123,14 +120,8 @@ async function main() {
     check(`BAND fixture ${expected.split("|")[0]}`, match ? `${match.date}|${match.opponent}|${match.kickoff}` : "MISSING", expected);
   }
   if (confirmed) {
-    const groups = new Set(savedSquads.map((row) => row.saved_squad_id));
-    const picked = savedSquads.filter((row) => row.selection_type === "starter" || (row.selection_type === "sub" && row.played === true));
-    const signature = (rows, roleKey) => rows.map((row) => `${row.player_id}:${row[roleKey]}`).sort().join(",");
-    check("Confirmed squad groups", groups.size, 1);
-    check("Confirmed starting XI", savedSquads.filter((row) => row.selection_type === "starter").length, 11);
-    check("Confirmed appearances", signature(matchApps, "role"), signature(picked, "selection_type"));
     const actual = new Map(season.players.map((entry) => [entry.id, entry]));
-    const pickedIds = new Set(picked.map((row) => row.player_id));
+    const pickedIds = new Set(matchApps.map((row) => row.player_id));
     for (const [id, entry] of byId) {
       check(`${id} confirmed-match contribution`, actual.get(id).competitions.tml.played,
         entry.competitions.tml.played + (pickedIds.has(id) ? 1 : 0));

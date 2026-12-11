@@ -46,10 +46,8 @@
     const [players, matches, appearances, goals] = await Promise.all([
       YCACData.select(state.admin ? "players" : "public_players", "select=*&order=display_name"),
       YCACData.select("public_matches", "select=*&order=date"),
-      YCACData.select("appearances", `select=*,matches(date,opponent,competition,ycac_goals,opponent_goals)&player_id=eq.${id}`),
-      // competition must come with the embedded match: renderGoals() badges each
-      // row TML/FND from match.competition (without it every goal read as TML).
-      YCACData.select("goals", `select=*,matches(date,opponent,competition)&or=(scorer_id.eq.${id},assist_id.eq.${id})`),
+      YCACData.select("appearances", `select=*&player_id=eq.${id}`),
+      YCACData.select("goals", `select=*&or=(scorer_id.eq.${id},assist_id.eq.${id})`),
     ]);
     const player = players.find((row) => row.id === id);
     if (!player) return false;
@@ -464,11 +462,13 @@
 
   function renderGoals() {
     const nameById = new Map(state.players.map((player) => [player.id, player.display_name]));
+    const matchById = new Map(state.matches.map((match) => [match.id, match]));
     const scored = state.goals.filter((goal) => goal.scorer_id === state.player.id)
-      .sort((a, b) => String(b.matches?.date || "").localeCompare(String(a.matches?.date || "")) || (b.minute ?? 0) - (a.minute ?? 0));
+      .map((goal) => ({ ...goal, match: matchById.get(goal.match_id) || {} }))
+      .sort((a, b) => (b.match.date || "").localeCompare(a.match.date || "") || (b.minute ?? 0) - (a.minute ?? 0));
     if (!scored.length) { $("profile-goals").innerHTML = `<p class="empty">${esc(t("goalsEmpty"))}</p>`; return; }
     $("profile-goals").innerHTML = scored.map((goal) => {
-      const match = goal.matches || {};
+      const { match } = goal;
       const assist = goal.assist_id ? nameById.get(goal.assist_id) : null;
       return `<a class="history-row" href="match.html?id=${encodeURIComponent(goal.match_id)}">
         <span class="h-date">${esc(formatDate(match.date))}</span>

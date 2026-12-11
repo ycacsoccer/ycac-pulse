@@ -173,7 +173,6 @@ const get = async (path) => {
   check(el("profile-goals").innerHTML.length > 0, "goals panel renders (rows or empty state)");
 
   // --- 5. wave 19: goal rows must be BADGED by the match's competition ------
-  // (the goals query used to omit `competition`, so every friendly goal read TML)
   const compOf = new Map(finals.map((match) => [match.id, match.competition]));
   const scorer = players.filter((player) => player.active !== false)
     .map((player) => ({
@@ -195,12 +194,6 @@ const get = async (path) => {
     check(tmlBadges === scorer.tml && fndBadges === scorer.fnd,
       `goal badges follow the match competition (${scorer.name})`,
       `${tmlBadges} TML / ${fndBadges} FND vs ${scorer.tml} / ${scorer.fnd} expected`);
-    // guard the root cause: the goals query must embed competition, otherwise
-    // compClass() can never see "Friendly Match" and defaults every row to TML.
-    const playerSrc = fs.readFileSync(__dirname + "/player.js", "utf8");
-    const goalsQuery = playerSrc.match(/select\("goals",[^)]*\)/)?.[0] || "";
-    check(/matches\(date,opponent,competition\)/.test(goalsQuery),
-      "player.js goals query embeds match competition", goalsQuery.slice(0, 90));
   } else {
     check(false, "no scorer has goals in both competitions to badge-check");
   }

@@ -77,6 +77,7 @@ async function mockSupabase(page, options = {}) {
     const table = tail.split("/")[0];
     const method = route.request().method();
     const admin = route.request().headers().authorization === `Bearer ${ADMIN_TOKEN}`;
+    const select = url.searchParams.get("select") || "";
     if (tail === "rpc/is_coach") {
       return route.fulfill({ status: 200, json: admin });
     }
@@ -103,7 +104,7 @@ async function mockSupabase(page, options = {}) {
         .map(({ standard_signup_url, priority_signup_url, ...match }) => match);
       return route.fulfill({ status: 200, json: rows });
     }
-    if ((!admin && (method !== "GET" || !PUBLIC_TABLES.has(table))) ||
+    if ((!admin && (method !== "GET" || !PUBLIC_TABLES.has(table) || /\b(?:matches|players)\(/.test(select))) ||
         (!PUBLIC_TABLES.has(table) && !ADMIN_TABLES.has(table) &&
           !["rpc/save_match_squad_draft", "rpc/confirm_match_squad"].includes(tail))) {
       log.denied.push(tail);
@@ -261,11 +262,7 @@ async function mockSupabase(page, options = {}) {
     if (order === "display_name") rows.sort((a, b) => a.display_name.localeCompare(b.display_name));
     if (order === "date") rows.sort((a, b) => String(a.date).localeCompare(String(b.date)));
 
-    // PostgREST embedding: `select=*,matches(date,opponent,…)` on a child row
-    const select = url.searchParams.get("select") || "";
-    if (select.includes("matches(")) {
-      rows = rows.map((row) => ({ ...row, matches: (options.squadFeature ? store.matches : fixtures.matches).find((match) => match.id === row.match_id) ?? null }));
-    }
+    // The admin signup editor embeds the player's display fields.
     if (select.includes("players(")) {
       rows = rows.map((row) => ({ ...row, players: (options.squadFeature ? store.players : fixtures.players).find((player) => player.id === row.player_id) ?? null }));
     }
