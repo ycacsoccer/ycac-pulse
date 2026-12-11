@@ -34,7 +34,8 @@
   }
 
   const standaloneEvent = (match) => String(match.id || "").startsWith("b-event-");
-  const api = { officialStatus, statusKey, nonMemberRates, participationFee, feeForAppearance, standaloneEvent };
+  const isMemberOrStaff = (player) => player?.is_ycac_member === true || player?.is_ycac_staff === true;
+  const api = { officialStatus, statusKey, nonMemberRates, participationFee, feeForAppearance, standaloneEvent, isMemberOrStaff };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   if (typeof window !== "undefined") window.YCACMatchPolicy = api;
 })();

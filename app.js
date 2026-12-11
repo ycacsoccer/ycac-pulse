@@ -1,9 +1,8 @@
 /* YC&AC Pulse — public season dashboard (Phase 10, TML-first public revamp).
    Reads Supabase through data.js — the gviz sheet loader is gone. TML leads:
-   scoreline, results and the stable squad; friendlies fold away behind a
-   <details>. Squad tiers and position groups come from stats.js, the same
-   engine the coach dashboard uses (public pages get fully derived tiers —
-   no coach_notes). Wave 21: the attendance tables are gone — appearance
+   scoreline and results; friendlies fold away behind a <details>.
+   The core member squad and its participation trend use club membership and
+   staff status. Wave 21: the attendance tables are gone — appearance
    records still power results, timelines and selection groups, but the site
    no longer presents attendance as a purpose. Wave 23: matchday-first hero
    (#matchday cards) + one segmented stat band (#season) driven by activeLens.
@@ -132,6 +131,42 @@ function renderMatchLists(fixtures, tmlMatches, friendlyMatches) {
   renderResults("#friendly-results", friendlyMatches);
 }
 
+function renderMemberParticipation(data) {
+  const memberSquad = data.players.filter(YCACMatchPolicy.isMemberOrStaff)
+    .sort((a, b) => a.display_name.localeCompare(b.display_name));
+  const memberIds = new Set(memberSquad.map((player) => player.id));
+  document.querySelector("#squad-chips").innerHTML = memberSquad.map((player) => `
+    <a class="squad-chip" href="player.html?id=${encodeURIComponent(player.id)}">${photoCell(player)}
+      <span class="sc-name">${esc(player.display_name)}</span>
+      <small>${esc(t(player.is_ycac_staff === true ? "membershipStaff" : "membershipYes"))}</small>
+    </a>`).join("");
+  document.querySelector("#member-squad-empty").hidden = memberSquad.length > 0;
+
+  const participantsByMatch = new Map();
+  for (const { match_id, player_id } of data.appearances) {
+    if (!participantsByMatch.has(match_id)) participantsByMatch.set(match_id, new Set());
+    participantsByMatch.get(match_id).add(player_id);
+  }
+  const matches = data.matches.filter((match) => YCACStats.isFinal(match) && participantsByMatch.has(match.id))
+    .sort((a, b) => b.date.localeCompare(a.date) || (b.kickoff || "").localeCompare(a.kickoff || "") || a.id.localeCompare(b.id));
+  document.querySelector("#member-participation-chart").innerHTML = matches.map((match) => {
+    const players = participantsByMatch.get(match.id);
+    const members = [...players].filter((id) => memberIds.has(id)).length;
+    const pct = YCACStats.percent(members, players.size);
+    return `<li class="member-trend-row">
+      <div class="member-trend-match">
+        <time datetime="${esc(match.date)}">${esc(formatDate(match.date))}</time>
+        <a href="match.html?id=${encodeURIComponent(match.id)}#settlement-panel">${matchName(match)}</a>
+      </div>
+      <div class="member-trend-data">
+        <span class="goal-track" aria-hidden="true"><span class="goal-fill" style="width:${pct}%"></span></span>
+        <strong>${pct}%</strong><small>${esc(t("indexMemberTrendCount", { members, total: players.size }))}</small>
+      </div>
+    </li>`;
+  }).join("");
+  document.querySelector("#member-trend-empty").hidden = matches.length > 0;
+}
+
 function render(data) {
   const players = new Map(data.players.filter((player) => player.active !== false).map((player) => [player.id, player]));
   const tmlMatches = data.matches.filter((match) => match.competition === "TML Division 3" && YCACStats.isFinal(match)).sort((a, b) => b.date.localeCompare(a.date));
@@ -204,10 +239,7 @@ function render(data) {
   document.querySelector("#timing-chart").innerHTML = YCACCharts.timingSVG(data.goals) || document.querySelector("#empty-state").innerHTML;
   document.querySelector("#trajectory-chart").innerHTML = YCACCharts.trajectorySVG(allFinals, { labels: { dateFmt: formatDate } }) || document.querySelector("#empty-state").innerHTML;
   renderMatchLists(fixtures, tmlMatches, friendlyMatches);
-  // Stable squad — the TML-core group, same engine as the coach dashboard (tiers = derived only).
-  const season = YCACStats.computeSeason({ players: data.players, matches: data.matches, appearances: data.appearances, goals: data.goals });
-  const core = YCACStats.ranked(season.tiers.core);
-  document.querySelector("#squad-chips").innerHTML = core.map((entry) => `<a class="squad-chip" href="player.html?id=${encodeURIComponent(entry.id)}">${photoCell(entry)}<span class="sc-name">${esc(entry.display_name)}</span><small>${esc(entry.primary_position || "")}</small></a>`).join("") || document.querySelector("#empty-state").innerHTML;
+  renderMemberParticipation(data);
   // Wave 25: TML Division 3 standings — generated league table (wave 34:
   // `npm run update:standings`), club row highlighted, GD rendered from
   // gf − ga so it can never drift from the data.

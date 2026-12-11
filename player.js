@@ -19,8 +19,8 @@
   // posEdit: coach position editor draft (wave 20) — posMode picks what a tap
   // means (set BEST vs toggle CAN-PLAY); posStatus is an i18n key or "".
   const AGE_BANDS = window.YCACAgeBands ? YCACAgeBands.ORDER : ["17-20", "20s", "30s", "40s", "50s"];
-  const PLAYER_FLAGS = { membership: "is_ycac_member", student: "is_student" };
-  const FLAG_VALUES = { membership: ["", "true", "false", "staff"], student: ["", "true", "false"] };
+  const PLAYER_FLAGS = { membership: "is_ycac_member", student: "is_student", helper: "is_external_helper" };
+  const FLAG_VALUES = { membership: ["", "true", "false", "staff"], student: ["", "true", "false"], helper: ["true", "false"] };
   const state = { player: null, players: [], matches: [], appearances: [], goals: [], entry: null, injury: null,
     flags: {},
     injuryLoad: "loading", injuryEdit: false, injuryDraft: null, injuryStatus: "", injuryBusy: false, injuryBlocked: false,
@@ -35,7 +35,10 @@
   const ageLabel = (value) => window.YCACAgeBands ? YCACAgeBands.label(value) : value === "17-20" ? "17–20" : value || "";
   const ageClass = (value) => window.YCACAgeBands ? YCACAgeBands.className(value) : `age-${value}`;
   const ageStatusText = () => state.ageStatus === "saving" ? t("ageSaving") : state.ageStatus === "saved" ? t("ageSaved") : state.ageStatus === "fail" ? t("ageSaveFail") : "";
-  const validFlag = (row, column) => [null, true, false].includes(row?.[column]);
+  const validFlag = (row, name) => {
+    const value = row?.[PLAYER_FLAGS[name]];
+    return typeof value === "boolean" || (value === null && FLAG_VALUES[name].includes(""));
+  };
   const flagValue = (row, name) => name === "membership" && row.is_ycac_staff === true
     ? "staff" : String(row[PLAYER_FLAGS[name]] ?? "");
 
@@ -60,9 +63,9 @@
     if (!player) return false;
 
     state.player = player;
-    for (const [name, column] of Object.entries(PLAYER_FLAGS)) {
+    for (const name of Object.keys(PLAYER_FLAGS)) {
       state.flags[name] = {
-        available: validFlag(player, column), draft: flagValue(player, name), status: "", busy: false, blocked: false,
+        available: validFlag(player, name), draft: flagValue(player, name), status: "", busy: false, blocked: false,
       };
     }
     state.players = players;
@@ -122,7 +125,8 @@
         <h1>${esc(player.display_name)}</h1>
         ${sub ? `<p class="profile-sub">${sub}</p>` : ""}
         <span id="profile-member-badge" class="membership-badge profile-member-badge" hidden></span>
-        <span id="profile-student-badge" class="membership-badge profile-member-badge"${player.is_student === true ? "" : " hidden"}>${esc(t("studentYes"))}</span>
+        <span id="profile-student-badge" class="membership-badge profile-member-badge" hidden></span>
+        <span id="profile-helper-badge" class="membership-badge profile-member-badge" hidden></span>
         <div class="profile-facts">
           ${facts.map(([label, value, cls]) => `<span${cls ? ` class="${esc(cls)}"` : ""}><small>${esc(label)}</small>${value}</span>`).join("")}
           <span><small>${esc(t("filterTier"))}</small><span class="tier-badge chip-${entry.tier}">${TIER_EMOJI[entry.tier]} ${esc(t(TIER_KEYS[entry.tier]))}</span></span>
@@ -145,6 +149,7 @@
 
     $("photo-upload").addEventListener("click", () => $("photo-input").click());
     $("age-band-save").addEventListener("click", saveAgeBand);
+    for (const name of Object.keys(PLAYER_FLAGS)) renderFlagBadge(name);
 
     const bio = $("profile-bio");
     bio.hidden = !player.bio;
@@ -160,14 +165,17 @@
     return `${parts.year}-${parts.month}-${parts.day}`;
   }
 
-  function renderFlag(name) {
-    const flag = state.flags[name];
-    const membership = name === "membership";
-    const staffAvailable = membership && typeof state.player.is_ycac_staff === "boolean";
-    const badge = $(`profile-${membership ? "member" : name}-badge`);
+  function renderFlagBadge(name) {
+    const badge = $(`profile-${name === "membership" ? "member" : name}-badge`);
     const value = flagValue(state.player, name);
     badge.hidden = value !== "true" && value !== "staff";
     badge.textContent = t(value === "staff" ? "membershipStaff" : `${name}Yes`);
+  }
+
+  function renderFlag(name) {
+    const flag = state.flags[name];
+    const staffAvailable = name === "membership" && typeof state.player.is_ycac_staff === "boolean";
+    renderFlagBadge(name);
     const target = $(`profile-${name}-editor`);
     const note = `<p class="membership-note">${esc(t(`${name}PublicNote`))}</p>`;
     const statusKey = flag.status || (!flag.available ? "Unavailable" : "");
@@ -182,7 +190,7 @@
     const option = (value, label) => `<option value="${value}"${flag.draft === value ? " selected" : ""}>${esc(t(label))}</option>`;
     target.innerHTML = `${note}<form id="${name}-form" class="membership-form">
       <label class="field"><span>${esc(t(`${name}Label`))}</span><select id="${name}-select" name="${name}"${disabled}>
-        ${option("", "membershipUnknown")}${option("true", `${name}Yes`)}${option("false", `${name}No`)}
+        ${FLAG_VALUES[name].includes("") ? option("", "membershipUnknown") : ""}${option("true", `${name}Yes`)}${option("false", `${name}No`)}
         ${staffAvailable ? option("staff", "membershipStaff") : ""}
       </select></label>
       <div class="membership-actions">
@@ -235,7 +243,7 @@
     try {
       const select = name === "membership" ? "*" : `id,${column}`;
       const rows = await YCACData.select("players", `select=${select}&id=eq.${encodeURIComponent(id)}`);
-      if (rows?.length !== 1 || rows[0].id !== id || !validFlag(rows[0], column)) throw new Error(`${name} read could not be verified`);
+      if (rows?.length !== 1 || rows[0].id !== id || !validFlag(rows[0], name)) throw new Error(`${name} read could not be verified`);
       state.player[column] = rows[0][column];
       if (name === "membership") state.player.is_ycac_staff = rows[0].is_ycac_staff;
       Object.assign(flag, { draft: flagValue(rows[0], name), available: true, blocked: false, status: "" });

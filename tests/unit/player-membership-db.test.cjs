@@ -39,4 +39,12 @@ test("the membership migration is nullable, preserves existing data and is safe 
     { id: "umit", is_ycac_member: false, is_ycac_staff: true },
   ]);
   await assert.rejects(db.exec("update public.players set is_ycac_staff = true where id = 'c'"), { code: "23514" });
+
+  const externalHelpers = fs.readFileSync(path.join(__dirname, "../../supabase/migrations/0009_external_helpers.sql"), "utf8");
+  await db.exec(externalHelpers);
+  assert.equal((await db.query("select count(*)::int as unset from public.players where is_external_helper is distinct from false")).rows[0].unset, 0);
+  await db.exec("update public.players set is_external_helper = true where id = 'b'; insert into public.players(id, display_name) values ('e', 'Evan');");
+  await db.exec(externalHelpers);
+  const { rows: helperRows } = await db.query("select id, is_external_helper from public.players where id in ('b', 'e') order by id");
+  assert.deepEqual(helperRows, [{ id: "b", is_external_helper: true }, { id: "e", is_external_helper: false }]);
 });

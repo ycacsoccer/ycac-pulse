@@ -83,27 +83,26 @@ async function main() {
   const goalOrphans = goals.filter((g) => !playerIds.has(g.scorer_id) || !finalIds.has(g.match_id));
   check(goalOrphans.length === 0, "every goal joins a scorer + final match", `${goals.length - goalOrphans.length}/${goals.length}`);
 
-  // --- 5. stable-squad chips (stats.js, derived tiers only) ----------------
+  // --- 5. selection tiers and core YC&AC member squad ---------------------
   const season = YCACStats.computeSeason({ players, matches, appearances, goals });
   const active = players.filter((p) => p.active !== false);
   const partition = ["core", "rotation", "depth", "inactive"].flatMap((tier) => season.tiers[tier]);
   check(partition.length === active.length, "tiers partition every active player",
     `${active.length} active · core ${season.tiers.core.length} · rotation ${season.tiers.rotation.length}`);
-  const core = YCACStats.ranked(season.tiers.core);
-  check(core.length >= 1, "stable-squad chips render (core tier present)", `${core.length} chips`);
-  check(core.every((entry) => entry.id && entry.display_name), "every chip has a link target + name",
-    core.slice(0, 3).map((entry) => entry.display_name).join(", "));
-  check(core.every((entry) => YCACStats.TIER_ORDER.includes(entry.tier)), "chip entries carry a valid tier");
+  const members = players.filter((player) => player.is_ycac_member === true || player.is_ycac_staff === true);
+  check(members.every((player) => player.id && player.display_name), "every member or staff member has a link target + name",
+    `${members.length} players`);
 
   // --- 6. static contract --------------------------------------------------
   const app = fs.readFileSync(path.join(__dirname, "app.js"), "utf8");
   const page = fs.readFileSync(path.join(__dirname, "index.html"), "utf8");
   const i18n = fs.readFileSync(path.join(__dirname, "i18n.js"), "utf8");
   check(!app.includes("docs.google.com") && !app.includes("getSheet"), "gviz sheet loader is gone from app.js");
-  check(app.includes("YCACStats.computeSeason") && app.includes("YCACStats.ranked"), "index shares the stats.js engine with the coach dashboard");
+  check(app.includes("YCACStats.percent") && app.includes("YCACMatchPolicy.isMemberOrStaff"), "member participation uses the shared percentage and membership rules");
   check(app.includes("match.html?id="), "results & fixtures link to match review");
   check(app.includes("player.html?id=") && app.includes("photoCell"), "squad chips carry photos + profile links");
-  check(app.includes("squad-chips") && page.includes('id="squad-chips"'), "stable-squad container wired app.js → index.html");
+  check(["squad-chips", "member-participation-chart"].every((id) => app.includes(`#${id}`) && page.includes(`id="${id}"`)),
+    "core member squad and participation chart wired app.js → index.html");
   check(page.includes('<script src="stats.js">'), "index.html loads stats.js");
   check(page.includes('<script src="charts.js">') && app.includes("YCACCharts.trendSVG"), "performance trend charts wired (charts.js → app.js)");
   check(["perf-tml-trend", "perf-friendly-trend", "perf-tml-scorers", "perf-friendly-scorers", "perf-tml-kpi", "perf-friendly-kpi"].every((id) => app.includes(`#${id}`) && page.includes(`id="${id}"`)),

@@ -28,12 +28,14 @@
   function visible() {
     const membership = $("membership-filter").value;
     const student = $("student-filter").value;
+    const externalHelper = $("external-helper-filter").value;
     return state.entries.filter((entry) =>
       (state.position === "ALL" || entry.position_group === state.position)
       && (state.tier === "ALL" || entry.tier === state.tier)
       && (membership !== "members" || entry.is_ycac_member === true)
       && (membership !== "staff" || entry.is_ycac_staff === true)
       && (!student || student === String(entry.is_student ?? "unknown"))
+      && (!externalHelper || externalHelper === String(entry.is_external_helper === true))
       && (!state.query || String(entry.display_name).toLowerCase().includes(state.query)));
   }
 
@@ -75,6 +77,7 @@
           ${entry.is_ycac_staff === true || entry.is_ycac_member === true
             ? `<span class="membership-badge">${esc(t(entry.is_ycac_staff === true ? "membershipStaff" : "membershipYes"))}</span>` : ""}
           ${entry.is_student === true ? `<span class="membership-badge">${esc(t("studentYes"))}</span>` : ""}
+          ${entry.is_external_helper === true ? `<span class="membership-badge">${esc(t("helperYes"))}</span>` : ""}
           ${ageBadge(entry)}
           ${state.injured.has(entry.id) ? `<span class="injured-badge">${esc(t("injuredBadge"))}</span>` : ""}
         </span>
@@ -102,7 +105,7 @@
   }
 
   (async () => {
-    for (const filter of ["membership-filter", "student-filter"]) {
+    for (const filter of ["membership-filter", "student-filter", "external-helper-filter"]) {
       $(filter).addEventListener("change", () => { if (state.season) renderGrid(); });
     }
     $("players-search").addEventListener("input", (event) => {

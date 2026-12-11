@@ -136,7 +136,7 @@ const YCACStats = (() => {
     return Object.fromEntries(groups.map((group) => [group, Object.fromEntries(TIER_ORDER.map((tier) => [tier, entries.filter((entry) => entry.position_group === group && entry.tier === tier)]))]));
   }
 
-  return { POSITION_GROUPS, POSITION_ORDER, TIER_RULES, RELIABILITY_WEIGHTS, TIER_ORDER, positionGroup, isFinal, summarize, computeSeason, ranked, coverage };
+  return { POSITION_GROUPS, POSITION_ORDER, TIER_RULES, RELIABILITY_WEIGHTS, TIER_ORDER, positionGroup, percent, isFinal, summarize, computeSeason, ranked, coverage };
 })();
 
 if (typeof window !== "undefined") window.YCACStats = YCACStats;

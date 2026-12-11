@@ -5,14 +5,19 @@
    adds the form guide, assists, goal timing and the trajectory curve. */
 const { test, expect } = require("@playwright/test");
 const { mockSupabase, watchErrors, publicOnly, fitsViewport } = require("./mocks");
-const { expected } = require("../fixtures/public-data");
+const { expected, players } = require("../fixtures/public-data");
 const standingsData = require("../../standings.js");
+const memberSquadNames = ["Ada Sato", "Dana Park", "Fumi Sato"];
 
 let api;
 let errors;
 
 test.beforeEach(async ({ page }) => {
-  api = await mockSupabase(page);
+  api = await mockSupabase(page, { mutablePlayers: true, players: players.map((player) => ({
+    ...player,
+    is_ycac_member: ["p-ada", "p-fum"].includes(player.id),
+    is_ycac_staff: player.id === "p-dan",
+  })) });
   errors = watchErrors(page);
   await page.goto("/index.html");
 });
@@ -144,10 +149,18 @@ test("wave 21: attendance is not a surface anywhere on the page", async ({ page 
   await expect(page.locator("body")).not.toContainText(/attendance/i);
 });
 
-test("squad chips show the TML core; the injury panel shows current injuries", async ({ page }) => {
+test("the core member squad and newest-first participation chart include staff and members", async ({ page }) => {
   const chips = page.locator("#squad-chips .squad-chip");
-  await expect(chips).toHaveCount(expected.coreChips.length);
-  for (const name of expected.coreChips) await expect(page.locator("#squad-chips")).toContainText(name);
+  await expect(chips.locator(".sc-name")).toHaveText(memberSquadNames);
+  await expect(chips.locator("small")).toHaveText(["YC&AC member", "YC&AC Staff", "YC&AC member"]);
+  const trend = page.locator("#member-participation-chart .member-trend-row");
+  await expect(trend).toHaveCount(expected.finals);
+  await expect(trend.nth(0)).toContainText("Comets SC");
+  await expect(trend.nth(0)).toContainText("50%");
+  await expect(trend.nth(0)).toContainText("2 of 4 players");
+  await expect(trend.nth(1)).toContainText("Nomads");
+  await expect(trend.nth(1)).toContainText("67%");
+  await expect(trend.last()).toContainText("Blades XI");
   await expect(page.locator("#squad-status")).toBeVisible();
   await expect(page.locator("#injury-list .injury-card")).toHaveCount(expected.injuryCards);
 });
@@ -161,7 +174,7 @@ test("wave 28: public age distribution shows every band with counts and percenta
 });
 
 test("requests only the public tables, from the project host, and logs no errors", async ({ page }) => {
-  await expect(page.locator("#squad-chips .squad-chip")).toHaveCount(expected.coreChips.length);
+  await expect(page.locator("#squad-chips .squad-chip")).toHaveCount(memberSquadNames.length);
   expect(publicOnly(api)).toBe(true);
   expect(api.denied).toEqual([]);
   expect(errors).toEqual([]);
@@ -190,7 +203,7 @@ test("language switch re-renders the page in Japanese and survives a reload", as
 for (const width of [320, 390, 1440]) {
   test(`no horizontal overflow at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
-    await expect(page.locator("#squad-chips .squad-chip")).toHaveCount(expected.coreChips.length);
+    await expect(page.locator("#squad-chips .squad-chip")).toHaveCount(memberSquadNames.length);
     expect(await fitsViewport(page)).toBe(true);
   });
 }

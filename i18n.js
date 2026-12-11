@@ -178,6 +178,15 @@ const YCACI18n = (() => {
     studentUnavailable: "Student status is unavailable until the database is updated.",
     studentLoadFail: "Could not load student status. Try again.",
     studentSaveFail: "Could not confirm the change. Reload the student status before trying again.",
+    helperLabel: "External Helper", helperYes: "External Helper", helperNo: "Not an External Helper",
+    helperPublicNote: "External Helper status is public and can be edited by anyone.",
+    helperUnavailable: "External Helper status is unavailable until the database is updated.",
+    helperReload: "Reload External Helper status", helperDiscardReload: "Discard selection and reload",
+    helperSaving: "Saving External Helper status…", helperSaved: "External Helper status updated.",
+    helperLoadFail: "Could not load External Helper status.",
+    helperSaveFail: "Could not confirm the change. Reload the External Helper status before trying again.",
+    matchMemberShare: "YC&AC members + staff (%)",
+    matchHelperBreakdown: "External Helpers: {helpers} · Other players: {others}",
     studentReload: "Reload student status", studentDiscardReload: "Discard selection and reload",
     matchTypeLabel: "Match type", matchTypeOfficial: "Official league match", matchTypeUnofficial: "Non-official match",
     matchTypeUnknown: "Match type unknown", matchTypeFilter: "Filter fixtures and results",
@@ -391,7 +400,12 @@ const YCACI18n = (() => {
     teamHeading: "Guidelines & instructions",
     teamEmpty: "No team content published yet.",
     // public TML-first index (Phase 10)
-    indexSquadTitle: "Stable squad",
+    indexSquadTitle: "Core YC&AC Member Squad",
+    indexMemberSquadEmpty: "No players are marked as YC&AC members or staff.",
+    indexMemberTrendTitle: "YC&AC Member & Staff Participation",
+    indexMemberTrendNote: "Members and staff as a share of recorded players in each completed match, newest first. Based on current membership status.",
+    indexMemberTrendCount: "{members} of {total} players",
+    indexMemberTrendEmpty: "No completed matches have appearance records yet.",
   };
 
   const ja = {
@@ -556,6 +570,15 @@ const YCACI18n = (() => {
     studentUnavailable: "データベースの更新後に学生区分を設定できます。",
     studentLoadFail: "学生区分を読み込めませんでした。もう一度お試しください。",
     studentSaveFail: "変更を確認できませんでした。学生区分を読み込み直してから、もう一度お試しください。",
+    helperLabel: "助っ人区分", helperYes: "助っ人", helperNo: "助っ人ではない",
+    helperPublicNote: "助っ人区分は公開され、誰でも変更できます。",
+    helperUnavailable: "データベースが更新されるまで、助っ人区分は表示できません。",
+    helperReload: "助っ人区分を再読み込み", helperDiscardReload: "選択を破棄して再読み込み",
+    helperSaving: "助っ人区分を保存中…", helperSaved: "助っ人区分を更新しました。",
+    helperLoadFail: "助っ人区分を読み込めませんでした。",
+    helperSaveFail: "変更を確認できませんでした。助っ人区分を読み込み直してから、もう一度お試しください。",
+    matchMemberShare: "YC&AC会員・スタッフの割合",
+    matchHelperBreakdown: "助っ人：{helpers}人 · その他：{others}人",
     studentReload: "学生区分を読み込み直す", studentDiscardReload: "変更を取り消して読み込み直す",
     matchTypeLabel: "試合区分", matchTypeOfficial: "リーグ公式戦", matchTypeUnofficial: "非公式戦",
     matchTypeUnknown: "試合区分未設定", matchTypeFilter: "日程・結果を絞り込む",
@@ -771,7 +794,12 @@ const YCACI18n = (() => {
     teamHeading: "ガイドラインと指示",
     teamEmpty: "まだ公開されているコンテンツはありません。",
     // public TML-first index (Phase 10)
-    indexSquadTitle: "出場の多いメンバー",
+    indexSquadTitle: "YC&AC会員・スタッフの主力メンバー",
+    indexMemberSquadEmpty: "YC&AC会員またはスタッフとして登録された選手はいません。",
+    indexMemberTrendTitle: "YC&AC会員・スタッフの出場割合",
+    indexMemberTrendNote: "各試合の出場記録をもとに、現在YC&AC会員・スタッフの選手が占める割合を、新しい試合から順に表示します。",
+    indexMemberTrendCount: "{total}人中{members}人",
+    indexMemberTrendEmpty: "出場記録のある試合はまだありません。",
   };
 
   const zh = {
@@ -936,6 +964,15 @@ const YCACI18n = (() => {
     studentUnavailable: "数据库更新完成后即可设置学生身份。",
     studentLoadFail: "无法加载学生身份，请重试。",
     studentSaveFail: "无法确认更改，请重新加载学生身份后再试。",
+    helperLabel: "外援身份", helperYes: "外援", helperNo: "非外援",
+    helperPublicNote: "外援身份公开，任何人都可以编辑。",
+    helperUnavailable: "数据库更新后才可查看外援身份。",
+    helperReload: "重新加载外援身份", helperDiscardReload: "放弃选择并重新加载",
+    helperSaving: "正在保存外援身份…", helperSaved: "已更新外援身份。",
+    helperLoadFail: "无法加载外援身份。",
+    helperSaveFail: "无法确认更改，请重新加载外援身份后再试。",
+    matchMemberShare: "YC&AC 会员和员工占比",
+    matchHelperBreakdown: "外援：{helpers} 人 · 其他球员：{others} 人",
     studentReload: "重新加载学生身份", studentDiscardReload: "放弃更改并重新加载",
     matchTypeLabel: "比赛类型", matchTypeOfficial: "正式联赛", matchTypeUnofficial: "非正式比赛",
     matchTypeUnknown: "比赛类型未定", matchTypeFilter: "筛选赛程和赛果",
@@ -1151,7 +1188,12 @@ const YCACI18n = (() => {
     teamHeading: "准则与指示",
     teamEmpty: "暂无发布的内容。",
     // public TML-first index (Phase 10)
-    indexSquadTitle: "稳定阵容",
+    indexSquadTitle: "YC&AC 会员和员工核心阵容",
+    indexMemberSquadEmpty: "没有球员被标记为 YC&AC 会员或员工。",
+    indexMemberTrendTitle: "YC&AC 会员和员工参赛占比",
+    indexMemberTrendNote: "按比赛日期从新到旧显示。每场比例按已登记的出场球员和当前会员身份计算。",
+    indexMemberTrendCount: "{total} 人中有 {members} 人",
+    indexMemberTrendEmpty: "目前没有已登记出场球员的完赛记录。",
   };
 
   const dictionaries = { en, ja, zh };

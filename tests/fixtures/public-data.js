@@ -83,7 +83,6 @@ const expected = {
   friendlies: 3,
   fixtures: 1,                  // x1
   finals: 7,                    // every final match, for the timeline
-  coreChips: ["Ada Sato", "Ben Miller", "Chris Ito"], // TML ≥ 67%
   gridCards: 5,                 // active players only (Fumi is inactive)
   injuryCards: 1,
   tmlKpiTiles: 3,               // wave 21: attendance tile is gone

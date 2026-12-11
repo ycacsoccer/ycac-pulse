@@ -94,7 +94,7 @@ test("Japanese football copy uses clear everyday terminology", () => {
   assert.match(dictionaries.ja.coachIntro, /出場状況別のメンバー一覧/);
   assert.doesNotMatch(dictionaries.ja.coachIntro, /スターブル陣容/);
   assert.equal(dictionaries.ja.matchSubs, "控え");
-  assert.equal(dictionaries.ja.indexSquadTitle, "出場の多いメンバー");
+  assert.equal(dictionaries.ja.indexSquadTitle, "YC&AC会員・スタッフの主力メンバー");
   assert.match(dictionaries.ja.tfDefenceFocusTwo, /パスコースをまず消し/);
   assert.match(dictionaries.ja.tfDefenceFocusTwo, /そのコースを切り続け/);
 });

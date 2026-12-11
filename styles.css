@@ -588,6 +588,15 @@ a.match:hover { background: var(--gold-pale); }
 .squad-chip .monogram, .squad-chip .avatar { flex: none; width: 26px; height: 26px; font-size: .55rem; }
 .squad-chip .sc-name { color: var(--navy); font-size: .78rem; font-weight: 700; }
 .squad-chip small { color: var(--muted); font-size: .62rem; font-weight: 700; letter-spacing: .04em; }
+.member-trend h3 { margin: 0; color: var(--navy); font-size: 1rem; }
+.member-trend-chart { list-style: none; padding: 0; margin: .75rem 0 0; }
+.member-trend-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: .8rem; align-items: center; padding: .5rem 0; border-top: 1px solid var(--line); }
+.member-trend-match, .member-trend-data { display: grid; gap: .25rem; overflow-wrap: anywhere; }
+.member-trend-match { font-size: .78rem; font-weight: 700; }
+.member-trend-match time, .member-trend-data small { color: var(--muted); font-size: .68rem; }
+.member-trend-data { grid-template-columns: minmax(0, 1fr) auto; align-items: center; color: var(--navy); font-size: .82rem; text-align: right; font-variant-numeric: tabular-nums; }
+.member-trend-data small { grid-column: 1 / -1; }
+.member-trend-data .goal-fill { display: block; min-width: 0; }
 .results-fold summary { cursor: pointer; margin-top: 1.5rem; padding-top: 1.2rem; color: var(--navy); border-top: 1px solid var(--line); font-family: 'Libre Baskerville', Georgia, serif; font-size: 1.15rem; font-weight: 700; list-style: none; }
 .results-fold summary::-webkit-details-marker { display: none; }
 .results-fold summary::after { content: " +"; margin-left: .5rem; color: var(--gold); font-family: 'DM Sans', Arial, sans-serif; font-weight: 700; }

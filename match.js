@@ -1209,12 +1209,11 @@
     const membershipCounts = { member: 0, staff: 0, nonMember: 0, unknown: 0 };
     const rows = [...new Set(ids)].map((id) => {
       const player = state.playersById.get(id);
-      if (player?.is_ycac_staff === true) membershipCounts.staff++;
-      else if (player?.is_ycac_member === true) membershipCounts.member++;
+      if (YCACMatchPolicy.isMemberOrStaff(player)) membershipCounts[player.is_ycac_staff === true ? "staff" : "member"]++;
       else if (player?.is_ycac_member === false) membershipCounts.nonMember++;
       else membershipCounts.unknown++;
       const fee = YCACMatchPolicy.feeForAppearance(player, match, positions.get(id));
-      return { id, name: playerName(id), ...fee };
+      return { id, name: playerName(id), externalHelper: player?.is_external_helper === true, ...fee };
     }).sort((a, b) => a.name.localeCompare(b.name));
     const groups = new Map();
     const pending = [];
@@ -1257,11 +1256,13 @@
       if (waived[reason].length) rateRows.push({ fee: t(key), subtotal: yen(0), players: waived[reason] });
     }
     if (pending.length) rateRows.push({ fee: t("matchSettlementPending"), subtotal: "—", players: pending });
+    const memberPct = YCACStats.percent(membershipCounts.member + membershipCounts.staff, rows.length);
     const cards = [
       [final ? "matchSettlementTotal" : "matchSettlementProjected", total],
       ["matchParticipationTotal", rows.length],
       ["matchSettlementPaying", paying],
       ["matchSettlementPending", pending.length],
+      ["matchMemberShare", memberPct === null ? "—" : `${memberPct}%`],
     ].map(([key, value]) => [t(key), value]);
     const membership = [
       [t("matchParticipationMembers"), membershipCounts.member],
@@ -1269,8 +1270,11 @@
       [t("matchParticipationNonMembers"), membershipCounts.nonMember],
       ...(membershipCounts.unknown ? [[t("matchParticipationUnknown"), membershipCounts.unknown]] : []),
     ].map(([key, value]) => `${key}: ${value}`).join(" · ");
+    const helpers = rows.filter((row) => row.externalHelper);
+    const helperCounts = t("matchHelperBreakdown", { helpers: helpers.length, others: rows.length - helpers.length });
+    const helperBreakdown = helpers.length ? `${helperCounts} — ${helpers.map(({ name }) => name).join(", ")}` : helperCounts;
     const tableTotal = t("matchSettlementTableTotal");
-    feeInvoice = { title, reference, matchName, facts, notes: [...notes, waivers], cards, membership, columns, rateRows, tableTotal, total, count: rows.length };
+    feeInvoice = { title, reference, matchName, facts, notes: [helperBreakdown, ...notes, waivers], cards, membership, columns, rateRows, tableTotal, total, count: rows.length };
     $("settlement-status").textContent = "";
     $("match-settlement").innerHTML = `<div class="settlement-invoice">
       <div class="settlement-heading">
@@ -1290,6 +1294,7 @@
           <td>${players.length}</td><td>${esc(subtotal)}</td></tr>`).join("")}</tbody>
         <tfoot><tr><th scope="row">${esc(tableTotal)}</th><td>${rows.length}</td><td>${esc(total)}</td></tr></tfoot>
       </table>` : ""}
+      <p class="participation-note settlement-helper-summary">${esc(helperBreakdown)}</p>
       <p class="participation-note">${esc(notes.join(" "))}</p>
       <p class="participation-note">${esc(waivers)}</p>
     </div>`;

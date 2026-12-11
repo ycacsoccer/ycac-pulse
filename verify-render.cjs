@@ -60,7 +60,7 @@ const check = (ok, label, detail = "") => {
 
 (async () => {
   const deadline = Date.now() + 15000;
-  while (Date.now() < deadline && !el("squad-chips").innerHTML) {
+  while (Date.now() < deadline && !el("season-record").innerHTML) {
     await new Promise((resolve) => setTimeout(resolve, 100));
   }
   check(unknownIds.length === 0, "every querySelector id exists in index.html", unknownIds.join(", ") || "none unknown");
@@ -120,7 +120,12 @@ const check = (ok, label, detail = "") => {
   check(ageTotal === agedPlayers, "age distribution covers every active player with a known age band", `${ageTotal}/${agedPlayers} players`);
 
   check(el("fixtures").innerHTML.includes("fixture") || el("fixtures").innerHTML.includes("No data"), "fixtures render (or empty state)", `${(el("fixtures").innerHTML.match(/class="fixture"/g) || []).length} fixtures`);
-  check(el("squad-chips").innerHTML.includes("squad-chip"), "squad chips render");
+  const memberSquad = await YCACData.select("players", "select=id&or=(is_ycac_member.eq.true,is_ycac_staff.eq.true)");
+  const memberChips = el("squad-chips").innerHTML;
+  const chipCount = (memberChips.match(/class="squad-chip"/g) || []).length;
+  check(chipCount === memberSquad.length && memberSquad.every(({ id }) => memberChips.includes(`player.html?id=${encodeURIComponent(id)}"`)),
+    "core squad contains every YC&AC member and staff player", `${chipCount}/${memberSquad.length} chips`);
+  check(el("member-participation-chart").innerHTML.includes("member-trend-row"), "member participation chart renders");
   check(el("tml-results").innerHTML.includes("match-score"), "TML results render");
   // wave 23 — unified segmented band: the record now lives on #season-record
   // (the twin tml-/friendly- scorelines are gone) and every lens cell is set.

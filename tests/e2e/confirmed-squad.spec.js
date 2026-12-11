@@ -140,6 +140,7 @@ test("a played draft can use the full roster and its fee breakdown updates witho
   await expect(page.getByRole("heading", { name: "Participation & Fee Settlement", exact: true })).toHaveCount(1);
   await expect(settlement).toContainText("Provisional: draft starters");
   await expect(settlement).toContainText("YC&AC members: 1 · YC&AC Staff: 1 · Non-members: 3 · Membership unknown: 7");
+  await expect(settlement.locator(".kpi").filter({ hasText: "YC&AC members + staff (%)" }).locator("dd")).toHaveText("17%");
   await expect(settlement).toContainText("Participation fees are waived for YC&AC members, YC&AC staff, and players who play in goal.");
   await expect(settlement).toContainText("Titans FC");
   await expect(settlement).toContainText("14:00 JST");

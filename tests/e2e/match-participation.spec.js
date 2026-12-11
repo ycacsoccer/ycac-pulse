@@ -27,6 +27,38 @@ test("student status is editable on a profile and filters the player directory",
   await expect(cards).toHaveCount(3);
 });
 
+test("External Helper status persists and filters players without changing fees", async ({ page }) => {
+  await mockSupabase(page, {
+    mutablePlayers: true,
+    players: tables.players.map((row) => ({
+      ...row, is_ycac_member: false, is_external_helper: false,
+    })),
+  });
+  await page.goto("/player.html?id=p-ben");
+  const helper = page.locator("#helper-select");
+  await expect(helper).toHaveValue("false");
+  await helper.selectOption("true");
+  await page.locator("#helper-form").getByRole("button", { name: "Save" }).click();
+  await expect(page.locator("#helper-status")).toContainText("External Helper status updated.");
+  await page.reload();
+  await expect(helper).toHaveValue("true");
+  await expect(page.locator("#profile-helper-badge")).toBeVisible();
+
+  await page.goto("/players.html");
+  const cards = page.locator(".player-card");
+  await page.locator("#external-helper-filter").selectOption("true");
+  await expect(cards.locator(".pc-name")).toHaveText(["Ben Miller"]);
+  await page.locator("#external-helper-filter").selectOption("false");
+  await expect(cards).toHaveCount(4);
+  await expect(cards.filter({ hasText: "Ben Miller" })).toHaveCount(0);
+
+  await page.goto("/match.html?id=x1");
+  const settlement = page.locator("#match-settlement");
+  await expect(settlement.locator(".settlement-helper-summary")).toHaveText("External Helpers: 1 · Other players: 2 — Ben Miller");
+  await expect(settlement.locator(".settlement-primary dd")).toHaveText("¥2,000");
+  await expect(settlement.locator(".kpi").filter({ hasText: "YC&AC members + staff (%)" }).locator("dd")).toHaveText("0%");
+});
+
 test("the saved match type drives public fixtures, results, fees and BAND drafts", async ({ page }) => {
   const matches = tables.matches.map((row) => ({ ...row, is_official: row.competition === "TML Division 3" }));
   const players = tables.players.map((row) => ({

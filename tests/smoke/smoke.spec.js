@@ -45,6 +45,7 @@ test("index renders live data with charts, KPIs and no attendance surface", asyn
   await expect(page.locator("#perf-tml-kpi .kpi")).toHaveCount(3); // wave 21: attendance tile gone
   await expect(page.locator(".attendance-panel, #attendance-search")).toHaveCount(0);
   await expect(page.locator("#squad-chips .squad-chip")).not.toHaveCount(0);
+  await expect(page.locator("#member-participation-chart .member-trend-row").first()).toContainText(/\d+%/);
   await expect(page.locator("#tml-results a.match").first()).toBeVisible();
   expect(errors).toEqual([]);
 });
@@ -122,6 +123,7 @@ test("the played Kilimanjaro match exposes the squad confirmation flow", async (
   await expect(page.locator("#squad-confirm-hint")).not.toContainText("unavailable");
   await expect(page.locator("#settlement-panel")).toContainText("confirmed appearance records");
   await expect(page.locator("#settlement-panel")).toContainText("YC&AC staff, and players who play in goal");
+  await expect(page.locator("#settlement-panel .settlement-helper-summary")).toContainText(/External Helpers: \d+/);
   await expect(page.locator(".settlement-table tfoot td").first()).toHaveText("14");
   const muro = page.locator("#discipline-panel .discipline-match-card", { hasText: "Muro" });
   await expect(muro).toHaveCount(1);
