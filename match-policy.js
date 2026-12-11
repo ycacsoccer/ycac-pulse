@@ -21,9 +21,7 @@
   function participationFee(player, match) {
     if (player?.is_ycac_member !== false) return null;
     const { student, nonStudent } = nonMemberRates(match);
-    if (player.is_student === true) return student;
-    if (player.is_student === false || student === nonStudent) return nonStudent;
-    return null;
+    return player.is_student === true ? student : nonStudent;
   }
 
   function feeForAppearance(player, match) {

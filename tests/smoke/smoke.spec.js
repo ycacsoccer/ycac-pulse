@@ -121,7 +121,7 @@ test("the played Kilimanjaro match exposes the squad confirmation flow", async (
   await expect(page.locator("#squad-confirm-hint")).toContainText("confirmed and locked");
   await expect(page.locator("#squad-confirm-hint")).not.toContainText("unavailable");
   await expect(page.locator("#participation-panel")).toContainText("confirmed appearance records");
-  await expect(page.locator("#match-participation .participation-row")).toHaveCount(14);
+  await expect(page.locator(".settlement-table tfoot td").first()).toHaveText("14");
   const muro = page.locator("#discipline-panel .discipline-match-card", { hasText: "Muro" });
   await expect(muro).toHaveCount(1);
   await expect(muro).toContainText(/Team report|League publication/);

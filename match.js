@@ -1179,13 +1179,9 @@
     };
   }
 
-  const feeNoteKey = {
-    membershipUnknown: "matchParticipationCheckMembership",
-    rateUnknown: "matchParticipationCheckRate",
-  };
-
-  function renderSettlement(rows, final, source, total) {
+  function renderSettlement(rows, final) {
     const target = $("match-settlement");
+    const collectionOpen = target.querySelector(".settlement-collection")?.open;
     const draft = $("settlement-draft");
     const copyReady = final && rows.length > 0;
     $("settlement-message").hidden = !copyReady;
@@ -1208,23 +1204,40 @@
       }
     }
     const breakdown = [...groups].sort(([a], [b]) => b - a).map(([amount, players]) => ({
-      rate: t("matchSettlementRate", { fee: yen(amount), n: players.length, total: yen(amount * players.length) }),
-      players,
+      fee: yen(amount), count: players.length, subtotal: yen(amount * players.length), players,
     }));
-    const handover = t("matchSettlementTotal", { total });
-    const memberNote = t("matchSettlementExempt", { n: exempt });
+    const paying = rows.length - pending.length - exempt;
+    const total = pending.length === rows.length ? t("matchFeeTbc") : yen(rows.reduce((sum, row) => sum + (row.amount ?? 0), 0));
     const pendingNote = pending.length ? t("matchParticipationPending", { n: pending.length }) : "";
     const needsReview = final && !squadLocked() ? t("matchSettlementProvisional") : "";
-    const details = [source, needsReview, !final ? t("matchSettlementBefore") : ""].filter(Boolean).join(" ");
-    const names = (players) => players.map((player) => player.name).join(", ");
-    target.innerHTML = `<p class="participation-note">${esc(details)}</p>
-      <p class="settlement-total">${esc(handover)}</p>
-      ${breakdown.length ? `<ul class="participation-list">${breakdown.map(({ rate, players }) =>
-        `<li class="participation-row"><div><strong>${esc(rate)}</strong><small>${esc(names(players))}</small></div></li>`).join("")}</ul>` : ""}
-      <p class="participation-note">${esc(memberNote)}</p>
-      ${pendingNote ? `<p class="participation-note">${esc(pendingNote)}</p><ul class="participation-list">${pending.map((row) =>
-        `<li class="participation-row"><div><a href="player.html?id=${encodeURIComponent(row.id)}">${esc(row.name)}</a><small>${esc(t(feeNoteKey[row.reason]))}</small></div></li>`).join("")}</ul>` : ""}
-      <p class="participation-note">${esc(t("matchSettlementProcess"))}</p>`;
+    const details = needsReview || (!final ? t("matchSettlementBefore") : "");
+    const noFee = t("matchSettlementNoFee");
+    const pendingLabel = t("matchSettlementPending");
+    const rateRows = [
+      ...breakdown,
+      ...(exempt ? [{ fee: noFee, count: exempt, subtotal: yen(0) }] : []),
+      ...(pending.length ? [{ fee: pendingLabel, count: pending.length, subtotal: "—" }] : []),
+    ];
+    const collectionRows = pending.length ? [...breakdown, { fee: pendingLabel, players: pending }] : breakdown;
+    const cards = [
+      [final ? "matchSettlementTotal" : "matchSettlementProjected", total],
+      ["matchSettlementPaying", paying],
+      ["matchSettlementPending", pending.length],
+    ].map(([key, value], index) => `<div class="kpi${index === 0 ? " settlement-primary" : ""}"><dt><small>${esc(t(key))}</small></dt><dd><strong>${esc(value)}</strong></dd></div>`).join("");
+    target.innerHTML = `${details ? `<p class="participation-note">${esc(details)}</p>` : ""}
+      <dl class="participation-totals">${cards}</dl>
+      <table class="settlement-table" aria-label="${esc(t("matchSettlementBreakdown"))}">
+        <thead><tr><th scope="col">${esc(t("matchSettlementPerPlayer"))}</th><th scope="col">${esc(t("matchSettlementPlayers"))}</th><th scope="col">${esc(t("matchSettlementSubtotal"))}</th></tr></thead>
+        <tbody>${rateRows.map(({ fee, count, subtotal }) =>
+          `<tr><th scope="row">${esc(fee)}</th><td>${count}</td><td>${esc(subtotal)}</td></tr>`).join("")}</tbody>
+        <tfoot><tr><th scope="row">${esc(t("matchSettlementTableTotal"))}</th><td>${rows.length}</td><td>${esc(total)}</td></tr></tfoot>
+      </table>
+      ${pendingNote ? `<p class="participation-note">${esc(pendingNote)}</p>` : ""}
+      ${collectionRows.length ? `<details class="settlement-collection"${collectionOpen ? " open" : ""}>
+        <summary>${esc(t("matchSettlementCollection"))}</summary>
+        <dl>${collectionRows.map(({ fee, players }) => `<div><dt>${esc(fee)}</dt><dd>${players.map(({ id, name }) =>
+          `<a href="player.html?id=${encodeURIComponent(id)}">${esc(name)}</a>`).join(", ")}</dd></div>`).join("")}</dl>
+      </details>` : ""}`;
 
     if (!copyReady) return;
     const match = state.match;
@@ -1234,11 +1247,11 @@
       t("matchSettlementGreeting"),
       heading,
       needsReview,
-      handover,
-      ...breakdown.map(({ rate, players }) => `• ${rate}: ${names(players)}`),
-      memberNote,
+      `${t("matchSettlementTotal")}: ${total}`,
+      `${t("matchParticipationTotal")}: ${rows.length}`,
+      ...breakdown.map(({ fee, count, subtotal }) => `• ${t("matchSettlementRate", { fee, n: count, total: subtotal })}`),
+      exempt ? `${noFee}: ${exempt}` : "",
       pendingNote,
-      ...pending.map((row) => `• ${row.name} — ${t(feeNoteKey[row.reason])}`),
       t("matchSettlementHandover"),
     ].filter(Boolean).join("\n");
   }
@@ -1250,44 +1263,23 @@
     const source = [t(label), squad.dirty ? t("matchParticipationUnsaved") : ""].filter(Boolean).join(" ");
     const sourceNote = `<p class="participation-note">${esc(source)}</p>`;
 
-    const minutesById = new Map(state.apps.map((app) => [app.player_id, app.minutes]));
     const rows = [...new Set(ids)].map((id) => {
       const player = state.playersById.get(id);
-      const minutes = minutesById.get(id);
-      const hasMinutes = final && Number.isInteger(minutes) && minutes >= 0;
-      const fee = YCACMatchPolicy.feeForAppearance(player, state.match);
-      return { id, name: playerName(id), member: player?.is_ycac_member, student: player?.is_student, hasMinutes, minutes, ...fee };
+      const { amount } = YCACMatchPolicy.feeForAppearance(player, state.match);
+      return { id, name: playerName(id), member: player?.is_ycac_member, amount };
     }).sort((a, b) => a.name.localeCompare(b.name));
     const members = rows.filter((row) => row.member === true).length;
     const nonMembers = rows.filter((row) => row.member === false).length;
-    const pending = rows.filter((row) => row.amount === null).length;
-    const total = rows.reduce((sum, row) => sum + (row.amount ?? 0), 0);
-    const knownFees = pending === rows.length ? t("matchFeeTbc") : yen(total);
-    renderSettlement(rows, final, source, knownFees);
+    renderSettlement(rows, final);
     if (!rows.length) { target.innerHTML = sourceNote + empty("matchParticipationEmpty"); return; }
     const share = (count) => `${count} (${Math.round(count / rows.length * 100)}%)`;
     const cards = [
+      ["matchParticipationTotal", rows.length],
       ["matchParticipationMembers", share(members)],
       ["matchParticipationNonMembers", share(nonMembers)],
       ["matchParticipationUnknown", share(rows.length - members - nonMembers)],
-      ["matchParticipationExpected", knownFees],
     ].map(([key, value]) => `<div class="kpi"><dt><small>${esc(t(key))}</small></dt><dd><strong>${esc(value)}</strong></dd></div>`).join("");
-
-    const breakdown = rows.map((row) => {
-      const membership = row.member === true ? "membershipYes" : row.member === false ? "membershipNo" : "matchParticipationUnknown";
-      const student = row.member === false && typeof row.student === "boolean" ? t(row.student ? "studentYes" : "studentNo") : "";
-      const minutes = row.hasMinutes ? t("matchParticipationMinutes", { n: row.minutes }) : "";
-      const detail = [t(membership), student, minutes].filter(Boolean).join(" · ");
-      const feeNote = feeNoteKey[row.reason];
-      return `<li class="participation-row">
-        <div><a href="player.html?id=${encodeURIComponent(row.id)}">${esc(row.name)}</a><small>${esc(detail)}</small></div>
-        <div class="participation-fee"><strong>${esc(yen(row.amount))}</strong>${feeNote ? `<small>${esc(t(feeNote))}</small>` : ""}</div>
-      </li>`;
-    }).join("");
-    const notes = pending ? `<p class="participation-note">${esc(t("matchParticipationPending", { n: pending }))}</p>` : "";
-    target.innerHTML = `${sourceNote}<dl class="participation-totals">${cards}</dl>
-      ${notes}
-      <h3>${esc(t("matchParticipationBreakdown"))}</h3><ul class="participation-list">${breakdown}</ul>`;
+    target.innerHTML = `${sourceNote}<dl class="participation-totals">${cards}</dl>`;
   }
 
   function renderSquad() {

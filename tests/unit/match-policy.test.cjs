@@ -22,7 +22,8 @@ test("match type overrides the legacy competition, and fees use confirmed member
   assert.equal(participationFee(nonStudent, { ...league, is_official: false }), 500);
   assert.equal(participationFee(nonStudent, { ...friendly, is_official: true }), 1000);
   assert.equal(participationFee(unknown, friendly), 500);
-  assert.equal(participationFee(unknown, league), null);
+  assert.equal(participationFee(unknown, league), 1000);
+  assert.equal(participationFee({ is_ycac_member: false }, league), 1000);
   assert.equal(participationFee(nonStudent, {}), null);
   assert.equal(participationFee({ is_student: true }, league), null);
   assert.equal(participationFee({ is_ycac_member: true, is_student: true }, league), null);
@@ -34,7 +35,8 @@ test("appearance fees distinguish member exemptions, known rates, and missing da
   assert.deepEqual(feeForAppearance({ is_ycac_member: true }, official), { amount: 0, reason: "member" });
   assert.deepEqual(feeForAppearance({}, official), { amount: null, reason: "membershipUnknown" });
   assert.deepEqual(feeForAppearance(nonMember, official), { amount: 1000, reason: "standard" });
-  assert.deepEqual(feeForAppearance({ is_ycac_member: false }, official), { amount: null, reason: "rateUnknown" });
+  assert.deepEqual(feeForAppearance({ is_ycac_member: false }, official), { amount: 1000, reason: "standard" });
+  assert.deepEqual(feeForAppearance(nonMember, {}), { amount: null, reason: "rateUnknown" });
 });
 
 test("the migration defaults legacy matches and preserves explicit changes on retry", async (t) => {
