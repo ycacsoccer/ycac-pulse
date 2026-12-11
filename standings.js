@@ -9,7 +9,7 @@
 (() => {
   const standings = {
     competition: "TML Division 3",
-    updated: "2026-12-07",
+    updated: "2026-12-11",
     rows: [
       { team: "BFC Tokyo", p: 9, w: 8, d: 1, l: 0, gf: 38, ga: 14, pts: 25 },
       { team: "Corinthians Harbour FC", p: 9, w: 5, d: 2, l: 2, gf: 34, ga: 25, pts: 17 },
