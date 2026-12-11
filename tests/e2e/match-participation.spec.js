@@ -44,6 +44,8 @@ test("the saved match type drives public fixtures, results, fees and BAND drafts
   await expect(summary.locator(".participation-row")).toHaveCount(3);
   await expect(summary.locator(".kpi").filter({ hasText: "Expected fees" })).toContainText("¥1,500");
   await expect(summary.locator(".participation-row").filter({ hasText: "Dana Park" })).toContainText("Check membership");
+  await expect(page.locator("#match-settlement")).toContainText("To collect for YC&AC (known fees): ¥1,500");
+  await expect(page.locator("#settlement-copy")).toBeHidden();
 
   await page.goto("/admin.html");
   await page.locator('[data-tab="matches"]').click();

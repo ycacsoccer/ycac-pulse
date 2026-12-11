@@ -105,6 +105,8 @@ test("a live fixture detail opens every panel for anonymous visitors", async ({ 
   await expect(page.locator("#social-label")).toHaveText("Instagram full-time caption");
   await expect(page.locator("#social-draft")).toHaveValue(/FULL TIME \| 2–2.*[\s\S]*Corinthians Harbour FC/);
   await expect(page.locator("#social-draft")).toHaveValue(/#YCACPulse #YCAC #YCACSoccer #YokohamaFootball #FootballInJapan/);
+  await expect(page.locator("#settlement-copy")).toBeEnabled();
+  await expect(page.locator("#settlement-draft")).toHaveValue(/Hi Umit,[\s\S]*Corinthians Harbour FC[\s\S]*captain will collect/);
 });
 
 test("the played Kilimanjaro match exposes the squad confirmation flow", async ({ page }) => {

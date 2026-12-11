@@ -78,6 +78,7 @@ test("a completed match confirms only the substitutes who played and remains loc
   await expect(page.locator("#match-lineup")).not.toContainText(picked[12].display_name);
   await expect(page.locator("#match-participation")).toContainText("confirmed appearance records");
   await expect(page.locator("#match-participation .participation-row")).toHaveCount(12);
+  await expect(page.locator("#settlement-draft")).not.toHaveValue(/squad isn’t confirmed/i);
   const apps = api.store.appearances.filter((row) => row.match_id === "x1");
   expect(apps.filter((row) => row.role === "starter")).toHaveLength(11);
   expect(apps.filter((row) => row.role === "sub").map((row) => row.player_id)).toEqual([picked[11].id]);
@@ -104,6 +105,12 @@ test("a completed match confirms only the substitutes who played and remains loc
 });
 
 test("a played draft can use the full roster and its fee breakdown updates without confirmation", async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText: async (text) => {
+      if (window.denySettlementClipboard) throw new Error("Clipboard denied");
+      window.copiedSettlement = text;
+    } } });
+  });
   const inactive = fixtures.players.find((player) => player.active === false);
   const roster = [...players, inactive].map((player) => {
     if (player.id === picked[0].id) return { ...player, is_ycac_member: true };
@@ -133,6 +140,21 @@ test("a played draft can use the full roster and its fee breakdown updates witho
   await expect(shortAppearance).toContainText("24 min played");
   await expect(shortAppearance).toContainText("¥1,000");
   await expect(summary.locator(".participation-row").filter({ hasText: picked[12].display_name })).toHaveCount(0);
+  const settlement = page.locator("#match-settlement");
+  const draft = page.locator("#settlement-draft");
+  await expect(settlement).toContainText("To collect for YC&AC (known fees): ¥2,500");
+  await expect(settlement).toContainText("¥1,000 × 2 = ¥2,000");
+  await expect(settlement).toContainText("¥500 × 1 = ¥500");
+  await expect(settlement).toContainText("YC&AC members with no fee: 1");
+  await expect(settlement).not.toContainText(picked[12].display_name);
+  await expect(draft).toHaveValue(/Hi Umit,[\s\S]*Titans FC[\s\S]*squad isn’t confirmed[\s\S]*¥2,500[\s\S]*captain will collect/);
+  await page.locator("#settlement-copy").click();
+  await expect(page.locator("#settlement-status")).toHaveText("LINE message copied.");
+  expect(await page.evaluate(() => window.copiedSettlement)).toBe(await draft.inputValue());
+  await page.evaluate(() => { window.denySettlementClipboard = true; });
+  await page.locator("#settlement-copy").click();
+  await expect(page.locator("#settlement-status")).toContainText("copy it manually");
+  expect(await draft.evaluate((field) => field.selectionEnd - field.selectionStart)).toBe((await draft.inputValue()).length);
 
   await page.locator("#squad-formation").selectOption("442");
   await expect(page.locator("#squad-pitch .assigned")).toHaveCount(11);
@@ -141,6 +163,7 @@ test("a played draft can use the full roster and its fee breakdown updates witho
   await page.locator(`[data-squad-add="${inactive.id}"]`).click();
   await expect(summary).toContainText("Includes unsaved squad edits");
   await expect(total).toContainText("¥3,000");
+  await expect(draft).toHaveValue(/¥3,000[\s\S]*Fumi Sato/);
   await page.getByRole("button", { name: "Save squad draft" }).click();
   await expect(page.locator("#squad-status")).toContainText("saved");
   await page.reload({ waitUntil: "domcontentloaded" });

@@ -1,8 +1,8 @@
 /* Verifies stats.js against the data in Supabase — the engine's regression
    snapshot (Phase 12 rewired this off gviz; the whole suite now reads one
-   source of truth). The 7 Dec 2026 snapshot includes the confirmed 15 Nov
+   source of truth). The 11 Dec 2026 snapshot includes the confirmed 15 Nov
    Jetro squad, the 21 Nov Albion result, scorers and confirmed squad, and
-   the 6 Dec BFC Tokyo result and scorer.
+   the 6 Dec BFC Tokyo result, scorer and confirmed squad.
    The baseline excludes the confirmed 31 Oct squad's
    appearances so those can be checked separately. Other live data changes
    still require a deliberate snapshot update.
@@ -27,17 +27,17 @@ async function grab(table, query = "select=*") {
 }
 
 const EXPECTED = {
-  rows: { players: 48, matches: 20, appearances: 211, goals: 53 },
-  counts: { all: 16, tml: 9, friendly: 7, players: 48, used: 38 },
+  rows: { players: 48, matches: 20, appearances: 225, goals: 53 },
+  counts: { all: 16, tml: 9, friendly: 7, players: 48, used: 41 },
   players: {
-    rick: { tml: "7/9", friendly: "7/7", all: "14/16", tier: "core", reliability: 87 },
-    urabe: { tml: "7/9", friendly: "7/7", all: "14/16", tier: "core" },
-    hitoshi: { tml: "6/9", friendly: "6/7", all: "12/16", tier: "core" },
+    rick: { tml: "8/9", friendly: "7/7", all: "15/16", tier: "core", reliability: 93 },
+    urabe: { tml: "8/9", friendly: "7/7", all: "15/16", tier: "core" },
+    hitoshi: { tml: "7/9", friendly: "6/7", all: "13/16", tier: "core" },
     // Core is TML-only (>= 67% of TML matches): friendly attendance never demotes.
     sun: { tml: "4/9", friendly: "2/7", all: "6/16", tier: "rotation" },
     kouhei: { tml: "3/9", friendly: "2/7", all: "5/16", tier: "rotation" },
     yuto: { tml: "0/9", friendly: "7/7", all: "7/16", tier: "depth" },
-    masashi: { tml: "7/9", friendly: "1/7", all: "8/16", tier: "core" },
+    masashi: { tml: "8/9", friendly: "1/7", all: "9/16", tier: "core" },
     liu_hantang: { tml: "1/9", friendly: "0/7", all: "1/16", tier: "depth" }, // added 06 Oct (first TML appearance)
     ryuji: { tier: "inactive" },
     micah: { tier: "inactive" },
@@ -106,6 +106,11 @@ async function main() {
     "2026-12-06|BFC Tokyo|TML Division 3|home|11:00");
   check("6 Dec result", bfc ? `${bfc.ycac_goals}–${bfc.opponent_goals}` : "MISSING", "1–5");
   check("6 Dec scorer", goals.filter((goal) => goal.match_id === "m010").map((goal) => goal.scorer_id).sort().join(","), "jude");
+  check("6 Dec squad confirmed", Boolean(bfc?.squad_confirmed_at), true);
+  const bfcApps = appearances.filter((row) => row.match_id === "m010");
+  check("6 Dec starting XI", bfcApps.filter((row) => row.role === "starter").map((row) => row.player_id).sort().join(","),
+    "hiramatsu,hitoshi,jude,masashi,murayama_chihiro,rick,shinnosuke,take,tsukahara_kouta,urabe,yuito_kanai");
+  check("6 Dec substitutes who played", bfcApps.filter((row) => row.role === "sub").map((row) => row.player_id).sort().join(","), "mo,ryoga,umit");
   check("13 Dec fixture", vottyFixture ? `${vottyFixture.date}|${vottyFixture.opponent}|${vottyFixture.competition}|${vottyFixture.home_away}|${vottyFixture.kickoff}` : "MISSING",
     "2026-12-13|Votty SC|TML Division 3|home|11:00");
   const bandFixtures = [
@@ -181,7 +186,7 @@ async function main() {
   console.log(`  ${missingPhotos} players with no photo yet (coach uploads from the profile page)`);
   console.log(`  ${appearances.filter((app) => !app.minutes).length}/${appearances.length} appearances missing minutes`);
 
-  console.log(`\n${failed ? `${failed} CHECK(S) FAILED — data may have changed since the 7 Dec 2026 snapshot (bump EXPECTED deliberately)` : "All checks passed."}`);
+  console.log(`\n${failed ? `${failed} CHECK(S) FAILED — data may have changed since the 11 Dec 2026 snapshot (bump EXPECTED deliberately)` : "All checks passed."}`);
   process.exit(failed ? 1 : 0);
 }
 

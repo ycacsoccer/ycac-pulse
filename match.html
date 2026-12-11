@@ -96,6 +96,19 @@
         <div id="match-participation"></div>
       </section>
 
+      <section id="settlement-panel" class="panel match-panel" aria-labelledby="settlement-title" hidden>
+        <div class="section-heading"><h2 id="settlement-title" data-i18n="matchSettlementTitle">YC&amp;AC fee settlement</h2></div>
+        <div id="match-settlement"></div>
+        <div id="settlement-message" class="band-draft settlement-message" hidden>
+          <div class="band-draft-heading">
+            <label for="settlement-draft" data-i18n="matchSettlementLine">LINE message for Umit</label>
+            <button id="settlement-copy" type="button" class="quiet-button small" data-i18n="matchSettlementCopy">Copy LINE message</button>
+          </div>
+          <textarea id="settlement-draft" class="social-draft" rows="9" readonly spellcheck="false"></textarea>
+          <p id="settlement-status" class="signup-notice" role="status" aria-live="polite"></p>
+        </div>
+      </section>
+
       <section id="lineup-panel" class="panel match-panel">
         <div class="section-heading"><div><h2 data-i18n="matchLineup">Lineup</h2></div></div>
         <div id="match-lineup"></div>
