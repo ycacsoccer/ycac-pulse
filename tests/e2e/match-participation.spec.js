@@ -87,7 +87,7 @@ test("an upcoming settlement includes all confirmed signups even with a saved dr
 test("the saved match type drives public fixtures, results, fees and BAND drafts", async ({ page }) => {
   const matches = tables.matches.map((row) => ({ ...row, is_official: row.competition === "TML Division 3" }));
   const players = tables.players.map((row) => ({
-    ...row, is_ycac_member: row.id === "p-dan" ? null : false, is_student: row.id === "p-ada" ? true : null,
+    ...row, is_ycac_member: row.id === "p-dan" ? null : false, is_student: ["p-ada", "p-chr"].includes(row.id) ? true : null,
   }));
   const { store } = await mockSupabase(page, { mutableMatches: true, mutablePlayers: true, matches, players });
   await page.goto("/match.html?id=x1");
@@ -118,6 +118,14 @@ test("the saved match type drives public fixtures, results, fees and BAND drafts
   await expect(page.locator(".signup-chip").filter({ hasText: "Ben Miller" })).toContainText("¥500");
   await expect(page.locator("#band-standard")).toHaveValue(/students 500 JPY; non-students 500 JPY/);
   await expect(settlement.locator(".settlement-primary dd")).toHaveText("¥500");
+
+  await page.locator('[data-signup-status="p-chr"]').selectOption("confirmed");
+  const feeRows = settlement.locator(".settlement-table tbody tr");
+  await expect(feeRows.nth(0).locator("th strong")).toHaveText("¥500 — Non-YC&AC Member");
+  await expect(feeRows.nth(0)).toContainText("Ben Miller");
+  await expect(feeRows.nth(1).locator("th strong")).toHaveText("¥500 — Non-YC&AC Member (Student)");
+  await expect(feeRows.nth(1)).toContainText("Chris Ito");
+  await expect(settlement.locator(".settlement-primary dd")).toHaveText("¥1,000");
 
   await page.goto("/index.html");
   await page.locator("#match-type-filter").selectOption("true");

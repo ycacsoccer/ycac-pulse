@@ -1214,21 +1214,17 @@
       else if (player?.is_ycac_member === false) membershipCounts.nonMember++;
       else membershipCounts.unknown++;
       const fee = YCACMatchPolicy.feeForAppearance(player, match, positions.get(id));
-      return { id, name: playerName(id), externalHelper: player?.is_external_helper === true, ...fee };
+      return { id, name: playerName(id), student: player?.is_student === true, externalHelper: player?.is_external_helper === true, ...fee };
     }).sort((a, b) => a.name.localeCompare(b.name));
-    const groups = new Map();
+    const payingGroups = { nonStudent: [], student: [] };
     const pending = [];
     const waived = { member: [], staff: [], goalkeeper: [] };
-    let paying = 0;
     for (const row of rows) {
       if (row.amount === null) pending.push(row);
       else if (row.amount === 0) waived[row.reason].push(row);
-      else {
-        if (!groups.has(row.amount)) groups.set(row.amount, []);
-        groups.get(row.amount).push(row);
-        paying++;
-      }
+      else payingGroups[row.student ? "student" : "nonStudent"].push(row);
     }
+    const paying = payingGroups.nonStudent.length + payingGroups.student.length;
     const total = pending.length === rows.length ? t("matchFeeTbc") : yen(rows.reduce((sum, row) => sum + (row.amount ?? 0), 0));
     const title = t("matchSettlementTitle");
     const reference = match.id.toUpperCase();
@@ -1250,9 +1246,13 @@
       rows.length ? "" : t("matchParticipationEmpty"),
     ].filter(Boolean);
     const columns = ["matchSettlementPerPlayer", "matchSettlementPlayers", "matchSettlementSubtotal"].map((key) => t(key));
-    const rateRows = [...groups].sort(([a], [b]) => b - a).map(([amount, players]) => ({
-      fee: yen(amount), subtotal: yen(amount * players.length), players,
-    }));
+    const rateRows = [];
+    for (const [group, key] of [["nonStudent", "matchSettlementNonMember"], ["student", "matchSettlementNonMemberStudent"]]) {
+      const players = payingGroups[group];
+      if (!players.length) continue;
+      const { amount } = players[0];
+      rateRows.push({ fee: t(key, { fee: yen(amount) }), subtotal: yen(amount * players.length), players });
+    }
     for (const [reason, key] of [["member", "matchSettlementNoFee"], ["staff", "matchSettlementNoFeeStaff"], ["goalkeeper", "matchSettlementNoFeeGK"]]) {
       if (waived[reason].length) rateRows.push({ fee: t(key), subtotal: yen(0), players: waived[reason] });
     }

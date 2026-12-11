@@ -148,8 +148,10 @@ test("a played draft can use the full roster and its fee breakdown updates witho
   await expect(settlement).toContainText("2–2");
   await expect(total).toHaveText("¥2,500");
   const tableRows = table.locator("tbody tr");
+  await expect(tableRows.nth(0).locator("th strong")).toHaveText("¥1,000 — Non-YC&AC Member");
   await expect(tableRows.nth(0).locator("td")).toHaveText(["2", "¥2,000"]);
   await expect(tableRows.nth(0)).toContainText(picked[11].display_name);
+  await expect(tableRows.nth(1).locator("th strong")).toHaveText("¥500 — Non-YC&AC Member (Student)");
   await expect(tableRows.nth(1).locator("td")).toHaveText(["1", "¥500"]);
   await expect(tableRows.nth(2)).toContainText("No fee — YC&AC membership");
   await expect(tableRows.nth(2)).toContainText(picked[0].display_name);
