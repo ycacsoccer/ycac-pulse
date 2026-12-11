@@ -59,6 +59,31 @@ test("External Helper status persists and filters players without changing fees"
   await expect(settlement.locator(".kpi").filter({ hasText: "YC&AC members + staff (%)" }).locator("dd")).toHaveText("0%");
 });
 
+test("an upcoming settlement includes all confirmed signups even with a saved draft lineup", async ({ page }) => {
+  await mockSupabase(page, {
+    squadFeature: true,
+    players: tables.players.map((row) => ({ ...row, is_ycac_member: false })),
+    savedSquads: [
+      { match_id: "x1", saved_squad_id: "sq-draft", formation: "4231", player_id: "p-ada", selection_type: "starter", slot_order: 10, active: true },
+      { match_id: "x1", saved_squad_id: "sq-draft", formation: "4231", player_id: "p-chr", selection_type: "starter", slot_order: 0, active: true },
+    ],
+  });
+  await page.goto("/match.html?id=x1");
+  await expect(page.locator("#squad-pitch .assigned")).toHaveCount(2);
+  const settlement = page.locator("#match-settlement");
+  const players = settlement.locator(".settlement-table tfoot td").first();
+  await expect(settlement).toContainText("Projected from confirmed signups");
+  await expect(players).toHaveText("3");
+  await expect(settlement.getByRole("link", { name: "Ben Miller" })).toBeVisible();
+  await expect(settlement.getByRole("link", { name: "Dana Park" })).toBeVisible();
+  await expect(settlement.getByRole("link", { name: "Chris Ito" })).toHaveCount(0);
+  await expect(settlement.locator(".settlement-primary dd")).toHaveText("¥2,000");
+
+  await page.locator('[data-signup-status="p-chr"]').selectOption("confirmed");
+  await expect(players).toHaveText("4");
+  await expect(settlement.locator(".settlement-primary dd")).toHaveText("¥3,000");
+});
+
 test("the saved match type drives public fixtures, results, fees and BAND drafts", async ({ page }) => {
   const matches = tables.matches.map((row) => ({ ...row, is_official: row.competition === "TML Division 3" }));
   const players = tables.players.map((row) => ({

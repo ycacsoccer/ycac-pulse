@@ -1163,20 +1163,21 @@
 
   function participationSource() {
     const final = isFinal(state.match);
-    if (squadLocked() || (final && !squad.groupId && !squad.dirty)) {
+    const locked = squadLocked();
+    if (!final && !locked) {
       return {
-        ids: state.apps.map((app) => app.player_id),
-        label: squadLocked() ? "matchParticipationConfirmed" : "matchParticipationRecorded",
+        ids: state.signups.filter((signup) => signup.status === "confirmed").map((signup) => signup.player_id),
+        label: "matchParticipationSignups",
       };
     }
-    if (squad.groupId || squad.dirty) {
+    if (!locked && (squad.groupId || squad.dirty)) {
       const starters = squad.slots.map((slot) => slot.playerId).filter(Boolean);
-      const subs = squad.subs.filter((id) => id && (!final || squad.playedSubs.has(id)));
-      return { ids: starters.concat(subs), label: final ? "matchParticipationDraft" : "matchParticipationPlanned" };
+      const subs = squad.subs.filter((id) => id && squad.playedSubs.has(id));
+      return { ids: starters.concat(subs), label: "matchParticipationDraft" };
     }
     return {
-      ids: state.signups.filter((signup) => signup.status === "confirmed").map((signup) => signup.player_id),
-      label: "matchParticipationSignups",
+      ids: state.apps.map((app) => app.player_id),
+      label: locked ? "matchParticipationConfirmed" : "matchParticipationRecorded",
     };
   }
 
@@ -1244,7 +1245,7 @@
     const notes = [
       t(label),
       label === "matchParticipationRecorded" ? t("matchSettlementUnconfirmed") : "",
-      squad.dirty ? t("matchParticipationUnsaved") : "",
+      squad.dirty ? t(final ? "matchParticipationUnsaved" : "matchParticipationDraftPositions") : "",
       pending.length ? t("matchParticipationPending", { n: pending.length }) : "",
       rows.length ? "" : t("matchParticipationEmpty"),
     ].filter(Boolean);
