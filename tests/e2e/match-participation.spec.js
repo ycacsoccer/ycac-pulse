@@ -39,13 +39,12 @@ test("the saved match type drives public fixtures, results, fees and BAND drafts
   await expect(page.locator(".signup-chip").filter({ hasText: "Ben Miller" })).toContainText("¥1,000");
   await expect(page.locator(".signup-chip").filter({ hasText: "Ada Sato" })).toContainText("¥500");
   await expect(page.locator(".signup-chip").filter({ hasText: "Dana Park" }).locator(".signup-fee")).toHaveCount(0);
-  const summary = page.locator("#match-participation");
-  await expect(summary).toContainText("Projected from confirmed signups");
-  await expect(summary.locator(".kpi").filter({ hasText: "Total players" }).locator("dd")).toHaveText("3");
   const settlement = page.locator("#match-settlement");
+  await expect(settlement).toContainText("Projected from confirmed signups");
+  await expect(settlement.locator(".kpi").filter({ hasText: "Total players" }).locator("dd")).toHaveText("3");
   await expect(settlement.locator(".settlement-primary dd")).toHaveText("¥1,500");
   await expect(settlement).toContainText("Pending fees (1) are excluded");
-  await expect(page.locator("#settlement-copy")).toBeHidden();
+  await expect(page.locator("#settlement-pdf")).toBeEnabled();
 
   await page.goto("/admin.html");
   await page.locator('[data-tab="matches"]').click();

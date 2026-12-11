@@ -105,8 +105,8 @@ test("a live fixture detail opens every panel for anonymous visitors", async ({ 
   await expect(page.locator("#social-label")).toHaveText("Instagram full-time caption");
   await expect(page.locator("#social-draft")).toHaveValue(/FULL TIME \| 2–2.*[\s\S]*Corinthians Harbour FC/);
   await expect(page.locator("#social-draft")).toHaveValue(/#YCACPulse #YCAC #YCACSoccer #YokohamaFootball #FootballInJapan/);
-  await expect(page.locator("#settlement-copy")).toBeEnabled();
-  await expect(page.locator("#settlement-draft")).toHaveValue(/Hi Umit,[\s\S]*Corinthians Harbour FC[\s\S]*captain will collect/);
+  await expect(page.locator("#settlement-pdf")).toBeEnabled();
+  await expect(page.locator("#match-settlement")).toContainText("Corinthians Harbour FC");
 });
 
 test("the played Kilimanjaro match exposes the squad confirmation flow", async ({ page }) => {
@@ -120,7 +120,7 @@ test("the played Kilimanjaro match exposes the squad confirmation flow", async (
   await expect(page.locator("#squad-bench [data-played-sub]:checked")).toHaveCount(3);
   await expect(page.locator("#squad-confirm-hint")).toContainText("confirmed and locked");
   await expect(page.locator("#squad-confirm-hint")).not.toContainText("unavailable");
-  await expect(page.locator("#participation-panel")).toContainText("confirmed appearance records");
+  await expect(page.locator("#settlement-panel")).toContainText("confirmed appearance records");
   await expect(page.locator(".settlement-table tfoot td").first()).toHaveText("14");
   const muro = page.locator("#discipline-panel .discipline-match-card", { hasText: "Muro" });
   await expect(muro).toHaveCount(1);

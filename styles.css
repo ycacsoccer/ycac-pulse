@@ -361,20 +361,22 @@ main { max-width: 1240px; margin: 0 auto; padding: 0 1.25rem 4rem; }.hero { disp
 .participation-note { margin: .7rem 0; color: var(--muted); font-size: .82rem; }
 .participation-totals { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr)); gap: .5rem; margin: .8rem 0; }
 .participation-totals dd { margin: 0; }
+.settlement-invoice { margin-top: .9rem; padding: clamp(.65rem, 2vw, 1.2rem); border: 1px solid var(--line); border-top: 3px solid var(--navy); }
+.settlement-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: .75rem; flex-wrap: wrap; padding-bottom: .75rem; border-bottom: 1px solid var(--line); }
+.settlement-heading h3 { margin: .2rem 0 0; color: var(--navy); font-size: 1.05rem; overflow-wrap: anywhere; }
+.settlement-reference { color: var(--muted); font-size: .7rem; overflow-wrap: anywhere; }
+.settlement-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr)); gap: .65rem 1rem; margin: .85rem 0; font-size: .8rem; }
+.settlement-facts dt { color: var(--muted); }
+.settlement-facts dd { margin: .15rem 0 0; color: var(--navy); font-weight: 700; overflow-wrap: anywhere; }
 .kpi.settlement-primary { border-top-color: var(--gold); background: #f7f0df; }
 .settlement-table { width: 100%; min-width: 0; border-collapse: collapse; color: var(--navy); font-size: .83rem; font-variant-numeric: tabular-nums; }
-.settlement-table th, .settlement-table td { padding: .55rem .45rem; border-bottom: 1px solid var(--line); text-align: end; }
+.settlement-table th, .settlement-table td { padding: .55rem .45rem; border-bottom: 1px solid var(--line); text-align: end; vertical-align: top; }
 .settlement-table th:first-child { text-align: start; }
-.settlement-table thead th { color: var(--muted); border-bottom: 2px solid var(--navy); font-size: .72rem; }
+.settlement-table thead th { color: var(--muted); border-bottom: 2px solid var(--navy); font-size: .66rem; overflow-wrap: anywhere; }
+.settlement-table tbody th { width: 65%; font-size: .83rem; text-transform: none; letter-spacing: normal; color: var(--navy); }
+.settlement-table tbody small { display: block; margin-top: .25rem; font-size: .75rem; font-weight: 400; line-height: 1.4; overflow-wrap: anywhere; }
+.settlement-table tbody a { color: var(--navy); }
 .settlement-table tfoot { background: var(--mist); font-weight: 700; }
-.settlement-collection { margin-top: .9rem; font-size: .83rem; }
-.settlement-collection summary { color: var(--navy); font-weight: 700; cursor: pointer; }
-.settlement-collection dl { margin: .5rem 0 0; }
-.settlement-collection dl > div { display: grid; grid-template-columns: 5rem minmax(0, 1fr); gap: .5rem; padding: .45rem 0; border-bottom: 1px solid var(--line); }
-.settlement-collection dt { font-weight: 700; }
-.settlement-collection dd { margin: 0; overflow-wrap: anywhere; }
-.settlement-collection a { color: var(--navy); }
-.settlement-message { margin-top: 1rem; }
 .sg-confirmed { border-left-color: #2f9e63; }
 .sg-waitlist { border-left-color: var(--gold); }
 .sg-declined { border-left-color: #c44545; }

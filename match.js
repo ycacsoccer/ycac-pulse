@@ -298,6 +298,7 @@
     if (!window.YCACDiscipline) return false;
     return state.discipline.some((row) => row.suspended && row.playerId === id);
   };
+  let feeInvoice;
 
   /* Wave 35 — a played result in its season: the form that entered it, the
      W/D/L run it belongs to, the record at that point, and any records it set
@@ -1179,113 +1180,129 @@
     };
   }
 
-  function renderSettlement(rows, final) {
-    const target = $("match-settlement");
-    const collectionOpen = target.querySelector(".settlement-collection")?.open;
-    const draft = $("settlement-draft");
-    const copyReady = final && rows.length > 0;
-    $("settlement-message").hidden = !copyReady;
-    $("settlement-status").textContent = "";
-    draft.value = "";
-    if (!rows.length) {
-      target.innerHTML = empty(final ? "matchSettlementNoAppearances" : "matchSettlementBefore");
-      return;
-    }
-
+  function renderSettlement() {
+    const match = state.match;
+    const final = isFinal(match);
+    const { ids, label } = participationSource();
+    const rows = [...new Set(ids)].map((id) => {
+      const player = state.playersById.get(id);
+      const { amount } = YCACMatchPolicy.feeForAppearance(player, match);
+      return { id, name: playerName(id), member: player?.is_ycac_member, amount };
+    }).sort((a, b) => a.name.localeCompare(b.name));
     const groups = new Map();
     const pending = [];
-    let exempt = 0;
+    const exempt = [];
     for (const row of rows) {
       if (row.amount === null) pending.push(row);
-      else if (row.amount === 0) exempt++;
+      else if (row.amount === 0) exempt.push(row);
       else {
         if (!groups.has(row.amount)) groups.set(row.amount, []);
         groups.get(row.amount).push(row);
       }
     }
-    const breakdown = [...groups].sort(([a], [b]) => b - a).map(([amount, players]) => ({
-      fee: yen(amount), count: players.length, subtotal: yen(amount * players.length), players,
-    }));
-    const paying = rows.length - pending.length - exempt;
+    const paying = rows.length - pending.length - exempt.length;
     const total = pending.length === rows.length ? t("matchFeeTbc") : yen(rows.reduce((sum, row) => sum + (row.amount ?? 0), 0));
-    const pendingNote = pending.length ? t("matchParticipationPending", { n: pending.length }) : "";
-    const needsReview = final && !squadLocked() ? t("matchSettlementProvisional") : "";
-    const details = needsReview || (!final ? t("matchSettlementBefore") : "");
-    const noFee = t("matchSettlementNoFee");
-    const pendingLabel = t("matchSettlementPending");
-    const rateRows = [
-      ...breakdown,
-      ...(exempt ? [{ fee: noFee, count: exempt, subtotal: yen(0) }] : []),
-      ...(pending.length ? [{ fee: pendingLabel, count: pending.length, subtotal: "—" }] : []),
+    const title = t("matchSettlementTitle");
+    const reference = match.id.toUpperCase();
+    const matchName = YCACMatchPolicy.standaloneEvent(match) ? match.opponent : `YC&AC ${t("versus")} ${match.opponent}`;
+    const facts = [
+      [t("pickerDate"), formatDate(match.date)],
+      [t("kickoff"), match.kickoff ? `${match.kickoff} JST` : t("matchFeeTbc")],
+      [t("pickerVenue"), match.venue || t("matchFeeTbc")],
+      [t("pickerCompetition"), match.competition === "Friendly Match" ? t("friendlyMatches") : match.competition],
+      [t("matchTypeLabel"), t(YCACMatchPolicy.statusKey(match))],
+      [t("adminResult"), final ? `YC&AC ${match.ycac_goals}–${match.opponent_goals}` : t("upcoming")],
     ];
-    const collectionRows = pending.length ? [...breakdown, { fee: pendingLabel, players: pending }] : breakdown;
+    const notes = [
+      t(label),
+      label === "matchParticipationRecorded" ? t("matchSettlementUnconfirmed") : "",
+      squad.dirty ? t("matchParticipationUnsaved") : "",
+      pending.length ? t("matchParticipationPending", { n: pending.length }) : "",
+      rows.length ? "" : t("matchParticipationEmpty"),
+    ].filter(Boolean);
+    const columns = ["matchSettlementPerPlayer", "matchSettlementPlayers", "matchSettlementSubtotal"].map((key) => t(key));
+    const rateRows = [...groups].sort(([a], [b]) => b - a).map(([amount, players]) => ({
+      fee: yen(amount), subtotal: yen(amount * players.length), players,
+    }));
+    if (exempt.length) rateRows.push({ fee: t("matchSettlementNoFee"), subtotal: yen(0), players: exempt });
+    if (pending.length) rateRows.push({ fee: t("matchSettlementPending"), subtotal: "—", players: pending });
+    const unknown = rows.filter((row) => typeof row.member !== "boolean").length;
     const cards = [
       [final ? "matchSettlementTotal" : "matchSettlementProjected", total],
+      ["matchParticipationTotal", rows.length],
       ["matchSettlementPaying", paying],
       ["matchSettlementPending", pending.length],
-    ].map(([key, value], index) => `<div class="kpi${index === 0 ? " settlement-primary" : ""}"><dt><small>${esc(t(key))}</small></dt><dd><strong>${esc(value)}</strong></dd></div>`).join("");
-    target.innerHTML = `${details ? `<p class="participation-note">${esc(details)}</p>` : ""}
-      <dl class="participation-totals">${cards}</dl>
-      <table class="settlement-table" aria-label="${esc(t("matchSettlementBreakdown"))}">
-        <thead><tr><th scope="col">${esc(t("matchSettlementPerPlayer"))}</th><th scope="col">${esc(t("matchSettlementPlayers"))}</th><th scope="col">${esc(t("matchSettlementSubtotal"))}</th></tr></thead>
-        <tbody>${rateRows.map(({ fee, count, subtotal }) =>
-          `<tr><th scope="row">${esc(fee)}</th><td>${count}</td><td>${esc(subtotal)}</td></tr>`).join("")}</tbody>
-        <tfoot><tr><th scope="row">${esc(t("matchSettlementTableTotal"))}</th><td>${rows.length}</td><td>${esc(total)}</td></tr></tfoot>
-      </table>
-      ${pendingNote ? `<p class="participation-note">${esc(pendingNote)}</p>` : ""}
-      ${collectionRows.length ? `<details class="settlement-collection"${collectionOpen ? " open" : ""}>
-        <summary>${esc(t("matchSettlementCollection"))}</summary>
-        <dl>${collectionRows.map(({ fee, players }) => `<div><dt>${esc(fee)}</dt><dd>${players.map(({ id, name }) =>
-          `<a href="player.html?id=${encodeURIComponent(id)}">${esc(name)}</a>`).join(", ")}</dd></div>`).join("")}</dl>
-      </details>` : ""}`;
-
-    if (!copyReady) return;
-    const match = state.match;
-    const fixture = YCACMatchPolicy.standaloneEvent(match) ? match.opponent : `YC&AC ${t("versus")} ${match.opponent}`;
-    const heading = t("matchSettlementSubject", { date: formatDate(match.date), fixture });
-    draft.value = [
-      t("matchSettlementGreeting"),
-      heading,
-      needsReview,
-      `${t("matchSettlementTotal")}: ${total}`,
-      `${t("matchParticipationTotal")}: ${rows.length}`,
-      ...breakdown.map(({ fee, count, subtotal }) => `• ${t("matchSettlementRate", { fee, n: count, total: subtotal })}`),
-      exempt ? `${noFee}: ${exempt}` : "",
-      pendingNote,
-      t("matchSettlementHandover"),
-    ].filter(Boolean).join("\n");
+    ].map(([key, value]) => [t(key), value]);
+    const membership = [
+      [t("matchParticipationMembers"), exempt.length],
+      [t("matchParticipationNonMembers"), rows.length - exempt.length - unknown],
+      ...(unknown ? [[t("matchParticipationUnknown"), unknown]] : []),
+    ].map(([key, value]) => `${key}: ${value}`).join(" · ");
+    const tableTotal = t("matchSettlementTableTotal");
+    feeInvoice = { title, reference, matchName, facts, notes, cards, membership, columns, rateRows, tableTotal, total, count: rows.length };
+    $("settlement-status").textContent = "";
+    $("match-settlement").innerHTML = `<div class="settlement-invoice">
+      <div class="settlement-heading">
+        <div><p class="eyebrow">YC&amp;AC Pulse</p><h3>${esc(matchName)}</h3></div>
+        <span class="settlement-reference">${esc(reference)}</span>
+      </div>
+      <dl class="settlement-facts">${facts.map(([key, value]) =>
+        `<div><dt>${esc(key)}</dt><dd>${esc(value)}</dd></div>`).join("")}</dl>
+      <dl class="participation-totals">${cards.map(([key, value], index) =>
+        `<div class="kpi${index === 0 ? " settlement-primary" : ""}"><dt><small>${esc(key)}</small></dt><dd><strong>${esc(value)}</strong></dd></div>`).join("")}</dl>
+      <p class="participation-note">${esc(membership)}</p>
+      ${rateRows.length ? `<table class="settlement-table" aria-label="${esc(t("matchSettlementBreakdown"))}">
+        <thead><tr>${columns.map((key) => `<th scope="col">${esc(key)}</th>`).join("")}</tr></thead>
+        <tbody>${rateRows.map(({ fee, players, subtotal }) => `<tr><th scope="row">
+          <strong>${esc(fee)}</strong><small>${players.map(({ id, name }) =>
+            `<a href="player.html?id=${encodeURIComponent(id)}">${esc(name)}</a>`).join(", ")}</small></th>
+          <td>${players.length}</td><td>${esc(subtotal)}</td></tr>`).join("")}</tbody>
+        <tfoot><tr><th scope="row">${esc(tableTotal)}</th><td>${rows.length}</td><td>${esc(total)}</td></tr></tfoot>
+      </table>` : ""}
+      <p class="participation-note">${esc(notes.join(" "))}</p>
+    </div>`;
   }
 
-  function renderParticipation() {
-    const target = $("match-participation");
-    const final = isFinal(state.match);
-    const { ids, label } = participationSource();
-    const source = [t(label), squad.dirty ? t("matchParticipationUnsaved") : ""].filter(Boolean).join(" ");
-    const sourceNote = `<p class="participation-note">${esc(source)}</p>`;
-
-    const rows = [...new Set(ids)].map((id) => {
-      const player = state.playersById.get(id);
-      const { amount } = YCACMatchPolicy.feeForAppearance(player, state.match);
-      return { id, name: playerName(id), member: player?.is_ycac_member, amount };
-    }).sort((a, b) => a.name.localeCompare(b.name));
-    const members = rows.filter((row) => row.member === true).length;
-    const nonMembers = rows.filter((row) => row.member === false).length;
-    renderSettlement(rows, final);
-    if (!rows.length) { target.innerHTML = sourceNote + empty("matchParticipationEmpty"); return; }
-    const share = (count) => `${count} (${Math.round(count / rows.length * 100)}%)`;
-    const cards = [
-      ["matchParticipationTotal", rows.length],
-      ["matchParticipationMembers", share(members)],
-      ["matchParticipationNonMembers", share(nonMembers)],
-      ["matchParticipationUnknown", share(rows.length - members - nonMembers)],
-    ].map(([key, value]) => `<div class="kpi"><dt><small>${esc(t(key))}</small></dt><dd><strong>${esc(value)}</strong></dd></div>`).join("");
-    target.innerHTML = `${sourceNote}<dl class="participation-totals">${cards}</dl>`;
+  async function exportSettlement() {
+    if (!feeInvoice) return;
+    const button = $("settlement-pdf");
+    const status = $("settlement-status");
+    status.textContent = "";
+    button.disabled = true;
+    try {
+      const name = `ycac-pulse-${state.match.date}-${state.match.id}-settlement.pdf`;
+      const pdf = YCACSettlementPdf.create(feeInvoice);
+      const file = new File([pdf], name, { type: pdf.type });
+      const share = { files: [file], title: feeInvoice.title };
+      if (navigator.share && navigator.canShare?.(share)) {
+        try {
+          await navigator.share(share);
+          return;
+        } catch (error) {
+          if (error.name === "AbortError") return;
+        }
+      }
+      const url = URL.createObjectURL(file);
+      const download = document.createElement("a");
+      download.href = url;
+      download.download = file.name;
+      document.body.append(download);
+      download.click();
+      download.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      status.textContent = t("matchSettlementDownloaded");
+    } catch (error) {
+      console.error(error);
+      status.textContent = t("matchSettlementPdfError");
+    } finally {
+      button.disabled = false;
+    }
   }
 
   function renderSquad() {
     const panel = $("squad-panel");
     if (state.mode !== "ok") { panel.hidden = true; return; }
-    renderParticipation();
+    renderSettlement();
     const final = isFinal(state.match);
     const visible = !final || squadReady();
     panel.hidden = !visible;
@@ -1358,18 +1375,7 @@
     $("social-status").textContent = "";
   });
   $("social-copy").addEventListener("click", copySocial);
-  $("settlement-copy").addEventListener("click", async () => {
-    const field = $("settlement-draft");
-    if (!field.value) return;
-    try {
-      await navigator.clipboard.writeText(field.value);
-      $("settlement-status").textContent = t("matchSettlementCopied");
-    } catch {
-      field.focus();
-      field.select();
-      $("settlement-status").textContent = t("bandCopyManual");
-    }
-  });
+  $("settlement-pdf").addEventListener("click", exportSettlement);
 
   $("squad-formation").addEventListener("change", (event) => {
     if (squadBusy()) return;

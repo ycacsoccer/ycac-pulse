@@ -91,22 +91,13 @@
         </div>
       </section>
 
-      <section id="participation-panel" class="panel match-panel" aria-labelledby="participation-title" hidden>
-        <div class="section-heading"><h2 id="participation-title" data-i18n="matchParticipationTitle">Participation</h2></div>
-        <div id="match-participation"></div>
-      </section>
-
       <section id="settlement-panel" class="panel match-panel" aria-labelledby="settlement-title" hidden>
-        <div class="section-heading"><h2 id="settlement-title" data-i18n="matchSettlementTitle">YC&amp;AC fee settlement</h2></div>
-        <div id="match-settlement"></div>
-        <div id="settlement-message" class="band-draft settlement-message" hidden>
-          <div class="band-draft-heading">
-            <label for="settlement-draft" data-i18n="matchSettlementLine">LINE message for Umit</label>
-            <button id="settlement-copy" type="button" class="quiet-button small" data-i18n="matchSettlementCopy">Copy LINE message</button>
-          </div>
-          <textarea id="settlement-draft" class="social-draft" rows="9" readonly spellcheck="false"></textarea>
-          <p id="settlement-status" class="signup-notice" role="status" aria-live="polite"></p>
+        <div class="section-heading">
+          <h2 id="settlement-title" data-i18n="matchSettlementTitle">Participation &amp; Fee Settlement</h2>
+          <button id="settlement-pdf" type="button" class="quiet-button small" data-i18n="matchSettlementPdf">Share PDF</button>
         </div>
+        <div id="match-settlement"></div>
+        <p id="settlement-status" class="signup-notice" role="status" aria-live="polite"></p>
       </section>
 
       <section id="lineup-panel" class="panel match-panel">
@@ -202,6 +193,7 @@
     <script src="buildinfo.js"></script>
     <script src="band.js"></script>
     <script src="social-media.js"></script>
+    <script src="settlement-pdf.js"></script>
     <script src="match.js"></script>
   </body>
 </html>
