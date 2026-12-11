@@ -18,17 +18,19 @@
     return { student: 500, nonStudent: official === null ? null : official ? 1000 : 500 };
   }
 
-  function participationFee(player, match) {
-    if (player?.is_ycac_member !== false) return null;
+  function feeForAppearance(player, match, position) {
+    if (player?.is_ycac_member === true) return { amount: 0, reason: "member" };
+    if (player?.is_ycac_staff === true) return { amount: 0, reason: "staff" };
+    if ((position || player?.primary_position) === "GK") return { amount: 0, reason: "goalkeeper" };
+    if (player?.is_ycac_member !== false) return { amount: null, reason: "membershipUnknown" };
     const { student, nonStudent } = nonMemberRates(match);
-    return player.is_student === true ? student : nonStudent;
+    const amount = player.is_student === true ? student : nonStudent;
+    return { amount, reason: amount === null ? "rateUnknown" : "standard" };
   }
 
-  function feeForAppearance(player, match) {
-    if (player?.is_ycac_member === true) return { amount: 0, reason: "member" };
-    if (player?.is_ycac_member !== false) return { amount: null, reason: "membershipUnknown" };
-    const amount = participationFee(player, match);
-    return { amount, reason: amount === null ? "rateUnknown" : "standard" };
+  function participationFee(player, match, position) {
+    const { amount, reason } = feeForAppearance(player, match, position);
+    return reason === "standard" ? amount : null;
   }
 
   const standaloneEvent = (match) => String(match.id || "").startsWith("b-event-");

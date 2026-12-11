@@ -37,6 +37,8 @@ test("a completed match confirms only the substitutes who played and remains loc
   await expect(panel.locator("#squad-pitch .pk-slot.assigned")).toHaveCount(11);
   // Preserve the saved pitch order rather than reassigning players by primary position.
   await expect(panel.locator("#squad-pitch [data-slot='0']")).toContainText(picked[0].display_name);
+  const goalkeeper = page.getByRole("row").filter({ hasText: "No fee — Goalkeeper" });
+  await expect(goalkeeper).toContainText(picked[10].display_name);
   await expect(panel.locator("#squad-pitch [data-slot='10']")).toContainText(picked[10].display_name);
   await expect(panel.locator("[data-played-sub]")).toHaveCount(3);
   await expect(page.locator("#signup-add")).toBeVisible();
@@ -86,6 +88,7 @@ test("a completed match confirms only the substitutes who played and remains loc
 
   await page.reload({ waitUntil: "domcontentloaded" });
   await expect(page.locator("#squad-confirm-hint")).toContainText("confirmed and locked");
+  await expect(goalkeeper).toContainText(picked[10].display_name);
   await expect(page.locator(`[data-played-sub="${picked[11].id}"]`)).toBeChecked();
   await expect(page.locator(`[data-played-sub="${picked[12].id}"]`)).not.toBeChecked();
   const other = await context.newPage();
@@ -115,6 +118,7 @@ test("a played draft can use the full roster and its fee breakdown updates witho
   const inactive = fixtures.players.find((player) => player.active === false);
   const roster = [...players, inactive].map((player) => {
     if (player.id === picked[0].id) return { ...player, is_ycac_member: true };
+    if (player.id === picked[3].id) return { ...player, is_ycac_member: false, is_ycac_staff: true };
     if ([picked[1].id, picked[12].id].includes(player.id)) return { ...player, is_ycac_member: false, is_student: false };
     if (player.id === picked[11].id) return { ...player, is_ycac_member: false, is_student: null };
     if ([picked[2].id, inactive.id].includes(player.id)) return { ...player, is_ycac_member: false, is_student: true };
@@ -135,7 +139,8 @@ test("a played draft can use the full roster and its fee breakdown updates witho
   const table = settlement.getByRole("table", { name: "Fee breakdown" });
   await expect(page.getByRole("heading", { name: "Participation & Fee Settlement", exact: true })).toHaveCount(1);
   await expect(settlement).toContainText("Provisional: draft starters");
-  await expect(settlement).toContainText("YC&AC members: 1 · Non-members: 3 · Membership unknown: 8");
+  await expect(settlement).toContainText("YC&AC members: 1 · YC&AC Staff: 1 · Non-members: 3 · Membership unknown: 7");
+  await expect(settlement).toContainText("Participation fees are waived for YC&AC members, YC&AC staff, and players who play in goal.");
   await expect(settlement).toContainText("Titans FC");
   await expect(settlement).toContainText("14:00 JST");
   await expect(settlement).toContainText("TML Division 3");
@@ -148,7 +153,12 @@ test("a played draft can use the full roster and its fee breakdown updates witho
   await expect(tableRows.nth(2)).toContainText("No fee — YC&AC membership");
   await expect(tableRows.nth(2)).toContainText(picked[0].display_name);
   await expect(tableRows.nth(2).locator("td")).toHaveText(["1", "¥0"]);
-  await expect(tableRows.nth(3).locator("td")).toHaveText(["8", "—"]);
+  await expect(tableRows.nth(3)).toContainText("No fee — YC&AC Staff");
+  await expect(tableRows.nth(3)).toContainText(picked[3].display_name);
+  await expect(tableRows.nth(3).locator("td")).toHaveText(["1", "¥0"]);
+  await expect(tableRows.nth(4)).toContainText("No fee — Goalkeeper");
+  await expect(tableRows.nth(4)).toContainText(picked[10].display_name);
+  await expect(tableRows.nth(5).locator("td")).toHaveText(["6", "—"]);
   await expect(table.getByRole("link", { name: picked[12].display_name, exact: true })).toHaveCount(0);
 
   const pdfButton = page.getByRole("button", { name: "Share PDF" });
@@ -170,7 +180,7 @@ test("a played draft can use the full roster and its fee breakdown updates witho
   await page.locator("#squad-formation").selectOption("442");
   await expect(page.locator("#squad-pitch .assigned")).toHaveCount(11);
   await expect(page.locator(`[data-played-sub="${picked[11].id}"]`)).toBeChecked();
-  await page.locator("#squad-pitch .assigned").filter({ hasText: picked[10].display_name }).click();
+  await page.locator("#squad-pitch .assigned").filter({ hasText: picked[9].display_name }).click();
   await page.locator(`[data-squad-add="${inactive.id}"]`).click();
   await expect(settlement).toContainText("Includes unsaved squad edits");
   await expect(total).toContainText("¥3,000");

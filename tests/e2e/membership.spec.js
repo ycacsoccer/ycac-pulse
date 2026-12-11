@@ -1,8 +1,9 @@
 const { test, expect } = require("@playwright/test");
 const { mockSupabase, watchErrors, fitsViewport } = require("./mocks");
 
-test("membership is explicitly set to member, non-member or unknown and survives reload", async ({ page }) => {
+test("membership is explicitly set to member, staff, non-member or unknown and survives reload", async ({ page }) => {
   const api = await mockSupabase(page, { mutablePlayers: true });
+  api.store.players.find((player) => player.id === "p-chr").is_ycac_staff = false;
   const errors = watchErrors(page);
   const writes = [];
   page.on("request", (request) => {
@@ -28,6 +29,12 @@ test("membership is explicitly set to member, non-member or unknown and survives
   await page.reload({ waitUntil: "domcontentloaded" });
   await expect(select).toHaveValue("true");
   await expect(badge).toBeVisible();
+  await select.selectOption("staff");
+  await panel.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(badge).toHaveText("YC&AC Staff");
+  await page.reload({ waitUntil: "domcontentloaded" });
+  await expect(select).toHaveValue("staff");
+  await expect(badge).toHaveText("YC&AC Staff");
   await select.selectOption("false");
   await panel.getByRole("button", { name: "Save", exact: true }).click();
   await expect(panel).toContainText("Membership status updated.");
@@ -39,7 +46,12 @@ test("membership is explicitly set to member, non-member or unknown and survives
   await expect(panel).toContainText("Membership status updated.");
   await page.reload({ waitUntil: "domcontentloaded" });
   await expect(select).toHaveValue("");
-  expect(writes).toEqual([{ is_ycac_member: true }, { is_ycac_member: false }, { is_ycac_member: null }]);
+  expect(writes).toEqual([
+    { is_ycac_member: true, is_ycac_staff: false },
+    { is_ycac_member: false, is_ycac_staff: true },
+    { is_ycac_member: false, is_ycac_staff: false },
+    { is_ycac_member: null, is_ycac_staff: false },
+  ]);
   expect(api.store.players.find((player) => player.id === "p-chr")).toEqual(original);
   for (const width of [320, 390]) {
     await page.setViewportSize({ width, height: 900 });
@@ -50,22 +62,24 @@ test("membership is explicitly set to member, non-member or unknown and survives
 
 test("a stale membership selection cannot overwrite another editor", async ({ page, context }) => {
   const api = await mockSupabase(page, { mutablePlayers: true });
+  const player = api.store.players.find((row) => row.id === "p-chr");
+  Object.assign(player, { is_ycac_member: false, is_ycac_staff: false });
   const other = await context.newPage();
   await mockSupabase(other, { store: api.store, mutablePlayers: true });
   await page.goto("/player.html?id=p-chr", { waitUntil: "domcontentloaded" });
   await other.goto("/player.html?id=p-chr", { waitUntil: "domcontentloaded" });
   const panel = page.locator("#membership-status"), otherPanel = other.locator("#membership-status");
   await panel.locator("#membership-select").selectOption("true");
-  await otherPanel.locator("#membership-select").selectOption("false");
+  await otherPanel.locator("#membership-select").selectOption("staff");
   await otherPanel.getByRole("button", { name: "Save", exact: true }).click();
   await expect(otherPanel).toContainText("Membership status updated.");
   await panel.getByRole("button", { name: "Save", exact: true }).click();
   await expect(panel).toContainText("Could not confirm the change.");
   await expect(panel.locator("#membership-select")).toHaveValue("true");
   await expect(panel.getByRole("button", { name: "Save", exact: true })).toBeDisabled();
-  expect(api.store.players.find((player) => player.id === "p-chr").is_ycac_member).toBe(false);
+  expect(player).toMatchObject({ is_ycac_member: false, is_ycac_staff: true });
   await panel.getByRole("button", { name: "Discard selection and reload" }).click();
-  await expect(panel.locator("#membership-select")).toHaveValue("false");
+  await expect(panel.locator("#membership-select")).toHaveValue("staff");
   await expect(panel.getByRole("button", { name: "Save", exact: true })).toBeEnabled();
   await other.close();
 });

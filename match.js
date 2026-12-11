@@ -180,7 +180,7 @@
     const fees = YCACMatchPolicy.nonMemberRates(m);
     const feeDetails = final ? "" : `<p class="match-fee-policy">
       ${esc(t("matchFeeTitle"))}: ${esc(t("matchFeeStudent", { fee: yen(fees.student) }))} ·
-      ${esc(t("matchFeeNonStudent", { fee: yen(fees.nonStudent) }))}</p>`;
+      ${esc(t("matchFeeNonStudent", { fee: yen(fees.nonStudent) }))}<br>${esc(t("matchSettlementWaivers"))}</p>`;
     // wave 35 — step to the neighbouring fixture or result (chronological)
     const ordered = state.allMatches.filter((row) => row && row.date).sort((a, b) => String(a.date).localeCompare(String(b.date)));
     const at = ordered.findIndex((row) => row.id === m.id);
@@ -609,13 +609,12 @@
       <p id="signup-notice" class="signup-notice" aria-live="polite"></p>` : "";
     const chip = (signup) => {
       const p = signup.players || {};
-      const fee = editable && signup.status === "confirmed"
-        ? YCACMatchPolicy.participationFee(state.playersById.get(signup.player_id), state.match) : null;
       const controls = editable ? `
         <select class="sc-status" data-signup-status="${esc(signup.player_id)}" aria-label="${esc(t("signupStatus"))}">${options(signup.status)}</select>
         <button class="sc-drop" type="button" data-signup-drop="${esc(signup.player_id)}" aria-label="${esc(`${t("injuryRemove")} ${p.display_name || signup.player_id}`)}">&times;</button>` : "";
       return `<span class="signup-chip">
-        ${photoCell(p)}<span>${esc(p.display_name || signup.player_id)}${fee === null ? "" : ` <small class="signup-fee">${esc(t("matchFeeStandard", { fee: yen(fee) }))}</small>`}</span>
+        ${photoCell(p)}<span>${esc(p.display_name || signup.player_id)}${editable && signup.status === "confirmed"
+          ? ` <span data-signup-fee="${esc(signup.player_id)}"></span>` : ""}</span>
         ${controls}
       </span>`;
     };
@@ -655,6 +654,7 @@
         ${bands}${injuryNote}
       </div>`;
     target.innerHTML = coverage + addRow + body;
+    renderSignupFees(participationPositions());
   }
 
   const signupNotice = (text) => { const el = $("signup-notice"); if (el) el.textContent = text; };
@@ -1180,27 +1180,55 @@
     };
   }
 
+  function participationPositions() {
+    const positions = new Map(state.apps.map(({ player_id, position }) => [player_id, position]));
+    if (squad.groupId || squad.dirty) {
+      const locked = squadLocked();
+      for (const { playerId, role } of squad.slots) {
+        // A recorded keeper may have switched into goal after kick-off.
+        if (playerId && !(locked && positions.get(playerId) === "GK")) positions.set(playerId, role);
+      }
+    }
+    return positions;
+  }
+
+  function renderSignupFees(positions) {
+    for (const field of $("match-signups").querySelectorAll("[data-signup-fee]")) {
+      const id = field.dataset.signupFee;
+      const amount = YCACMatchPolicy.participationFee(state.playersById.get(id), state.match, positions.get(id));
+      field.innerHTML = amount === null ? "" : `<small class="signup-fee">${esc(t("matchFeeStandard", { fee: yen(amount) }))}</small>`;
+    }
+  }
+
   function renderSettlement() {
     const match = state.match;
     const final = isFinal(match);
     const { ids, label } = participationSource();
+    const positions = participationPositions();
+    renderSignupFees(positions);
+    const membershipCounts = { member: 0, staff: 0, nonMember: 0, unknown: 0 };
     const rows = [...new Set(ids)].map((id) => {
       const player = state.playersById.get(id);
-      const { amount } = YCACMatchPolicy.feeForAppearance(player, match);
-      return { id, name: playerName(id), member: player?.is_ycac_member, amount };
+      if (player?.is_ycac_staff === true) membershipCounts.staff++;
+      else if (player?.is_ycac_member === true) membershipCounts.member++;
+      else if (player?.is_ycac_member === false) membershipCounts.nonMember++;
+      else membershipCounts.unknown++;
+      const fee = YCACMatchPolicy.feeForAppearance(player, match, positions.get(id));
+      return { id, name: playerName(id), ...fee };
     }).sort((a, b) => a.name.localeCompare(b.name));
     const groups = new Map();
     const pending = [];
-    const exempt = [];
+    const waived = { member: [], staff: [], goalkeeper: [] };
+    let paying = 0;
     for (const row of rows) {
       if (row.amount === null) pending.push(row);
-      else if (row.amount === 0) exempt.push(row);
+      else if (row.amount === 0) waived[row.reason].push(row);
       else {
         if (!groups.has(row.amount)) groups.set(row.amount, []);
         groups.get(row.amount).push(row);
+        paying++;
       }
     }
-    const paying = rows.length - pending.length - exempt.length;
     const total = pending.length === rows.length ? t("matchFeeTbc") : yen(rows.reduce((sum, row) => sum + (row.amount ?? 0), 0));
     const title = t("matchSettlementTitle");
     const reference = match.id.toUpperCase();
@@ -1213,6 +1241,7 @@
       [t("matchTypeLabel"), t(YCACMatchPolicy.statusKey(match))],
       [t("adminResult"), final ? `YC&AC ${match.ycac_goals}–${match.opponent_goals}` : t("upcoming")],
     ];
+    const waivers = t("matchSettlementWaivers");
     const notes = [
       t(label),
       label === "matchParticipationRecorded" ? t("matchSettlementUnconfirmed") : "",
@@ -1224,9 +1253,10 @@
     const rateRows = [...groups].sort(([a], [b]) => b - a).map(([amount, players]) => ({
       fee: yen(amount), subtotal: yen(amount * players.length), players,
     }));
-    if (exempt.length) rateRows.push({ fee: t("matchSettlementNoFee"), subtotal: yen(0), players: exempt });
+    for (const [reason, key] of [["member", "matchSettlementNoFee"], ["staff", "matchSettlementNoFeeStaff"], ["goalkeeper", "matchSettlementNoFeeGK"]]) {
+      if (waived[reason].length) rateRows.push({ fee: t(key), subtotal: yen(0), players: waived[reason] });
+    }
     if (pending.length) rateRows.push({ fee: t("matchSettlementPending"), subtotal: "—", players: pending });
-    const unknown = rows.filter((row) => typeof row.member !== "boolean").length;
     const cards = [
       [final ? "matchSettlementTotal" : "matchSettlementProjected", total],
       ["matchParticipationTotal", rows.length],
@@ -1234,12 +1264,13 @@
       ["matchSettlementPending", pending.length],
     ].map(([key, value]) => [t(key), value]);
     const membership = [
-      [t("matchParticipationMembers"), exempt.length],
-      [t("matchParticipationNonMembers"), rows.length - exempt.length - unknown],
-      ...(unknown ? [[t("matchParticipationUnknown"), unknown]] : []),
+      [t("matchParticipationMembers"), membershipCounts.member],
+      ...(membershipCounts.staff ? [[t("membershipStaff"), membershipCounts.staff]] : []),
+      [t("matchParticipationNonMembers"), membershipCounts.nonMember],
+      ...(membershipCounts.unknown ? [[t("matchParticipationUnknown"), membershipCounts.unknown]] : []),
     ].map(([key, value]) => `${key}: ${value}`).join(" · ");
     const tableTotal = t("matchSettlementTableTotal");
-    feeInvoice = { title, reference, matchName, facts, notes, cards, membership, columns, rateRows, tableTotal, total, count: rows.length };
+    feeInvoice = { title, reference, matchName, facts, notes: [...notes, waivers], cards, membership, columns, rateRows, tableTotal, total, count: rows.length };
     $("settlement-status").textContent = "";
     $("match-settlement").innerHTML = `<div class="settlement-invoice">
       <div class="settlement-heading">
@@ -1260,6 +1291,7 @@
         <tfoot><tr><th scope="row">${esc(tableTotal)}</th><td>${rows.length}</td><td>${esc(total)}</td></tr></tfoot>
       </table>` : ""}
       <p class="participation-note">${esc(notes.join(" "))}</p>
+      <p class="participation-note">${esc(waivers)}</p>
     </div>`;
   }
 

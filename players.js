@@ -26,12 +26,13 @@
   }
 
   function visible() {
-    const membersOnly = $("membership-filter").value === "members";
+    const membership = $("membership-filter").value;
     const student = $("student-filter").value;
     return state.entries.filter((entry) =>
       (state.position === "ALL" || entry.position_group === state.position)
       && (state.tier === "ALL" || entry.tier === state.tier)
-      && (!membersOnly || entry.is_ycac_member === true)
+      && (membership !== "members" || entry.is_ycac_member === true)
+      && (membership !== "staff" || entry.is_ycac_staff === true)
       && (!student || student === String(entry.is_student ?? "unknown"))
       && (!state.query || String(entry.display_name).toLowerCase().includes(state.query)));
   }
@@ -71,7 +72,8 @@
         <span class="pc-meta">${entry.shirt_number != null ? `#${entry.shirt_number} · ` : ""}${esc(entry.primary_position || "")}</span>
         <span class="pc-badges">
           <span class="tier-badge chip-${entry.tier}">${TIER_EMOJI[entry.tier]} ${esc(t(TIER_KEYS[entry.tier]))}</span>
-          ${entry.is_ycac_member === true ? `<span class="membership-badge">${esc(t("membershipYes"))}</span>` : ""}
+          ${entry.is_ycac_staff === true || entry.is_ycac_member === true
+            ? `<span class="membership-badge">${esc(t(entry.is_ycac_staff === true ? "membershipStaff" : "membershipYes"))}</span>` : ""}
           ${entry.is_student === true ? `<span class="membership-badge">${esc(t("studentYes"))}</span>` : ""}
           ${ageBadge(entry)}
           ${state.injured.has(entry.id) ? `<span class="injured-badge">${esc(t("injuredBadge"))}</span>` : ""}

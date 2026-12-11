@@ -20,7 +20,7 @@
   // means (set BEST vs toggle CAN-PLAY); posStatus is an i18n key or "".
   const AGE_BANDS = window.YCACAgeBands ? YCACAgeBands.ORDER : ["17-20", "20s", "30s", "40s", "50s"];
   const PLAYER_FLAGS = { membership: "is_ycac_member", student: "is_student" };
-  const FLAG_VALUES = ["", "true", "false"];
+  const FLAG_VALUES = { membership: ["", "true", "false", "staff"], student: ["", "true", "false"] };
   const state = { player: null, players: [], matches: [], appearances: [], goals: [], entry: null, injury: null,
     flags: {},
     injuryLoad: "loading", injuryEdit: false, injuryDraft: null, injuryStatus: "", injuryBusy: false, injuryBlocked: false,
@@ -36,6 +36,8 @@
   const ageClass = (value) => window.YCACAgeBands ? YCACAgeBands.className(value) : `age-${value}`;
   const ageStatusText = () => state.ageStatus === "saving" ? t("ageSaving") : state.ageStatus === "saved" ? t("ageSaved") : state.ageStatus === "fail" ? t("ageSaveFail") : "";
   const validFlag = (row, column) => [null, true, false].includes(row?.[column]);
+  const flagValue = (row, name) => name === "membership" && row.is_ycac_staff === true
+    ? "staff" : String(row[PLAYER_FLAGS[name]] ?? "");
 
   async function readInjury() {
     const rows = await YCACData.select("injuries", `select=*&player_id=eq.${encodeURIComponent(id)}`);
@@ -60,7 +62,7 @@
     state.player = player;
     for (const [name, column] of Object.entries(PLAYER_FLAGS)) {
       state.flags[name] = {
-        available: validFlag(player, column), draft: String(player[column] ?? ""), status: "", busy: false, blocked: false,
+        available: validFlag(player, column), draft: flagValue(player, name), status: "", busy: false, blocked: false,
       };
     }
     state.players = players;
@@ -119,7 +121,7 @@
         <p class="eyebrow">${esc(t("playersEyebrow"))}</p>
         <h1>${esc(player.display_name)}</h1>
         ${sub ? `<p class="profile-sub">${sub}</p>` : ""}
-        <span id="profile-member-badge" class="membership-badge profile-member-badge"${player.is_ycac_member === true ? "" : " hidden"}>${esc(t("membershipYes"))}</span>
+        <span id="profile-member-badge" class="membership-badge profile-member-badge" hidden></span>
         <span id="profile-student-badge" class="membership-badge profile-member-badge"${player.is_student === true ? "" : " hidden"}>${esc(t("studentYes"))}</span>
         <div class="profile-facts">
           ${facts.map(([label, value, cls]) => `<span${cls ? ` class="${esc(cls)}"` : ""}><small>${esc(label)}</small>${value}</span>`).join("")}
@@ -160,7 +162,12 @@
 
   function renderFlag(name) {
     const flag = state.flags[name];
-    $(`profile-${name === "membership" ? "member" : name}-badge`).hidden = state.player[PLAYER_FLAGS[name]] !== true;
+    const membership = name === "membership";
+    const staffAvailable = membership && typeof state.player.is_ycac_staff === "boolean";
+    const badge = $(`profile-${membership ? "member" : name}-badge`);
+    const value = flagValue(state.player, name);
+    badge.hidden = value !== "true" && value !== "staff";
+    badge.textContent = t(value === "staff" ? "membershipStaff" : `${name}Yes`);
     const target = $(`profile-${name}-editor`);
     const note = `<p class="membership-note">${esc(t(`${name}PublicNote`))}</p>`;
     const statusKey = flag.status || (!flag.available ? "Unavailable" : "");
@@ -176,6 +183,7 @@
     target.innerHTML = `${note}<form id="${name}-form" class="membership-form">
       <label class="field"><span>${esc(t(`${name}Label`))}</span><select id="${name}-select" name="${name}"${disabled}>
         ${option("", "membershipUnknown")}${option("true", `${name}Yes`)}${option("false", `${name}No`)}
+        ${staffAvailable ? option("staff", "membershipStaff") : ""}
       </select></label>
       <div class="membership-actions">
         <button class="primary-button small" type="submit"${flag.busy || flag.blocked ? " disabled" : ""}>${esc(t("adminSave"))}</button>
@@ -189,17 +197,25 @@
     const flag = state.flags[name];
     if (!flag?.available || flag.busy || flag.blocked) return;
     const draft = flag.draft;
-    const value = draft === "" ? null : draft === "true";
     const column = PLAYER_FLAGS[name];
-    const previous = state.player[column];
-    const filter = previous === null ? "is.null" : `eq.${previous}`;
+    const changes = { [column]: draft === "" ? null : draft === "true" };
+    if (name === "membership" && typeof state.player.is_ycac_staff === "boolean") {
+      changes.is_ycac_staff = draft === "staff";
+    }
+    const fields = Object.keys(changes);
+    const filters = fields.map((field) => {
+      const previous = state.player[field];
+      return `${field}=${previous === null ? "is.null" : `eq.${previous}`}`;
+    });
     flag.busy = true;
     flag.status = "Saving";
     renderFlag(name);
     try {
-      const rows = await YCACData.update("players", { [column]: value }, `id=eq.${encodeURIComponent(id)}&${column}=${filter}`);
-      if (rows?.length !== 1 || rows[0].id !== id || rows[0][column] !== value) throw new Error(`${name} save could not be verified`);
-      state.player[column] = value;
+      const rows = await YCACData.update("players", changes, [`id=eq.${encodeURIComponent(id)}`, ...filters].join("&"));
+      if (rows?.length !== 1 || rows[0].id !== id || fields.some((field) => rows[0][field] !== changes[field])) {
+        throw new Error(`${name} save could not be verified`);
+      }
+      Object.assign(state.player, changes);
       flag.status = "Saved";
     } catch (error) {
       flag.blocked = true;
@@ -217,10 +233,12 @@
     flag.busy = true;
     renderFlag(name);
     try {
-      const rows = await YCACData.select("players", `select=id,${column}&id=eq.${encodeURIComponent(id)}`);
+      const select = name === "membership" ? "*" : `id,${column}`;
+      const rows = await YCACData.select("players", `select=${select}&id=eq.${encodeURIComponent(id)}`);
       if (rows?.length !== 1 || rows[0].id !== id || !validFlag(rows[0], column)) throw new Error(`${name} read could not be verified`);
       state.player[column] = rows[0][column];
-      Object.assign(flag, { draft: String(rows[0][column] ?? ""), available: true, blocked: false, status: "" });
+      if (name === "membership") state.player.is_ycac_staff = rows[0].is_ycac_staff;
+      Object.assign(flag, { draft: flagValue(rows[0], name), available: true, blocked: false, status: "" });
     } catch (error) {
       flag.status = "LoadFail";
     } finally {
@@ -667,7 +685,7 @@
     for (const name of Object.keys(PLAYER_FLAGS)) {
       const editor = $(`profile-${name}-editor`);
       editor.addEventListener("change", (event) => {
-        if (event.target.name === name && FLAG_VALUES.includes(event.target.value)) state.flags[name].draft = event.target.value;
+        if (event.target.name === name && FLAG_VALUES[name].includes(event.target.value)) state.flags[name].draft = event.target.value;
       });
       editor.addEventListener("click", (event) => {
         if (event.target.closest("[data-flag-reload]")) reloadFlag(name);

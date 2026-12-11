@@ -65,14 +65,14 @@ test("the membership filter and badges use confirmed YC&AC membership", async ({
   api = await mockSupabase(page, { mutablePlayers: true });
   for (const player of api.store.players) {
     if (["p-ada", "p-chr", "p-fum"].includes(player.id)) player.is_ycac_member = true;
-    if (player.id === "p-ben") player.is_ycac_member = false;
+    if (player.id === "p-ben") Object.assign(player, { is_ycac_member: false, is_ycac_staff: true });
   }
   await page.reload();
   const cards = page.locator(".player-card");
   const badges = cards.locator(".membership-badge");
   const filter = page.getByLabel("Membership status", { exact: true });
   await expect(cards).toHaveCount(expected.gridCards);
-  await expect(badges).toHaveText(["YC&AC member", "YC&AC member"]);
+  await expect(badges).toHaveText(["YC&AC member", "YC&AC Staff", "YC&AC member"]);
 
   await filter.selectOption("members");
   await expect(cards.locator(".pc-name")).toHaveText(["Ada Sato", "Chris Ito"]);
@@ -86,6 +86,9 @@ test("the membership filter and badges use confirmed YC&AC membership", async ({
   await page.locator("#lang-select").selectOption("ja");
   await expect(page.getByLabel("会員状況")).toHaveValue("members");
   await expect(badges).toHaveText(["YC&AC会員", "YC&AC会員"]);
+  await page.getByLabel("会員状況").selectOption("staff");
+  await expect(cards.locator(".pc-name")).toHaveText(["Ben Miller"]);
+  await expect(badges).toHaveText(["YC&ACスタッフ"]);
   await page.getByLabel("会員状況").selectOption("all");
   await expect(cards).toHaveCount(expected.gridCards);
 });

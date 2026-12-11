@@ -27,4 +27,16 @@ test("the membership migration is nullable, preserves existing data and is safe 
   ]);
   await db.exec("insert into public.players(id, display_name) values ('d', 'Dana');");
   assert.equal((await db.query("select is_ycac_member from public.players where id = 'd'")).rows[0].is_ycac_member, null);
+
+  await db.exec("insert into public.players(id, display_name, is_ycac_member) values ('umit', 'Umit', false);");
+  await db.exec(fs.readFileSync(path.join(__dirname, "../../supabase/migrations/0008_player_staff.sql"), "utf8"));
+  const staff = (await db.query("select id, is_ycac_member, is_ycac_staff from public.players order by id")).rows;
+  assert.deepEqual(staff, [
+    { id: "a", is_ycac_member: true, is_ycac_staff: false },
+    { id: "b", is_ycac_member: false, is_ycac_staff: false },
+    { id: "c", is_ycac_member: null, is_ycac_staff: false },
+    { id: "d", is_ycac_member: null, is_ycac_staff: false },
+    { id: "umit", is_ycac_member: false, is_ycac_staff: true },
+  ]);
+  await assert.rejects(db.exec("update public.players set is_ycac_staff = true where id = 'c'"), { code: "23514" });
 });

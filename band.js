@@ -103,8 +103,10 @@ If you don't have your own kit, a YC&AC kit can be provided. Please bring boots 
 💴 参加費 / Participation Fee
 
 YC&AC非会員の参加費：学生 ${fee(student, "円")}／学生以外 ${fee(nonStudent, "円")}
+YC&ACスタッフと、GKとして出場する選手は参加費がかかりません。
 
 Non-YC&AC members: students ${fee(student, " JPY")}; non-students ${fee(nonStudent, " JPY")}.
+Participation fees are waived for YC&AC staff and players who play in goal.
 
 ━━━━━━━━━━━━━━
 

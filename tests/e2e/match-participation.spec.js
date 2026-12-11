@@ -37,12 +37,13 @@ test("the saved match type drives public fixtures, results, fees and BAND drafts
   await expect(page.locator("#match-hero")).toContainText("Official league match");
   await expect(page.locator(".match-fee-policy")).toContainText("Students ¥500 · Non-students ¥1,000");
   await expect(page.locator(".signup-chip").filter({ hasText: "Ben Miller" })).toContainText("¥1,000");
-  await expect(page.locator(".signup-chip").filter({ hasText: "Ada Sato" })).toContainText("¥500");
+  await expect(page.locator(".signup-chip").filter({ hasText: "Ada Sato" }).locator(".signup-fee")).toHaveCount(0);
   await expect(page.locator(".signup-chip").filter({ hasText: "Dana Park" }).locator(".signup-fee")).toHaveCount(0);
   const settlement = page.locator("#match-settlement");
   await expect(settlement).toContainText("Projected from confirmed signups");
   await expect(settlement.locator(".kpi").filter({ hasText: "Total players" }).locator("dd")).toHaveText("3");
-  await expect(settlement.locator(".settlement-primary dd")).toHaveText("¥1,500");
+  await expect(settlement.locator(".settlement-primary dd")).toHaveText("¥1,000");
+  await expect(settlement.getByRole("row").filter({ hasText: "No fee — Goalkeeper" })).toContainText("Ada Sato");
   await expect(settlement).toContainText("Pending fees (1) are excluded");
   await expect(page.locator("#settlement-pdf")).toBeEnabled();
 
@@ -59,7 +60,7 @@ test("the saved match type drives public fixtures, results, fees and BAND drafts
   await expect(page.locator(".match-fee-policy")).toContainText("Students ¥500 · Non-students ¥500");
   await expect(page.locator(".signup-chip").filter({ hasText: "Ben Miller" })).toContainText("¥500");
   await expect(page.locator("#band-standard")).toHaveValue(/students 500 JPY; non-students 500 JPY/);
-  await expect(settlement.locator(".settlement-primary dd")).toHaveText("¥1,000");
+  await expect(settlement.locator(".settlement-primary dd")).toHaveText("¥500");
 
   await page.goto("/index.html");
   await page.locator("#match-type-filter").selectOption("true");

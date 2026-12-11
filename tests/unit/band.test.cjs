@@ -29,7 +29,8 @@ test("BAND drafts match the supplied bilingual match details and relative timing
 test("STANDARD alone includes the fee and waiting-list policy; Priority targets members and starting GK", () => {
   const { standard, priority } = generate(match);
   assert.match(standard, /Non-YC&AC members: students 500 JPY; non-students 1,000 JPY/);
-  assert.doesNotMatch(standard, /waiv|免除/i);
+  assert.match(standard, /waived for YC&AC staff and players who play in goal/);
+  assert.doesNotMatch(standard, /30\s*(?:min|分)/i);
   assert.match(standard, /===== STANDARD Sign-Up \/ STANDARD サインアップ =====/);
   assert.match(standard, /先着順 \/ First-come, first-served/);
   assert.match(standard, /waiting-list players may move into the confirmed list/);

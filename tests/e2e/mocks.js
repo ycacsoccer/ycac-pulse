@@ -104,7 +104,7 @@ async function mockSupabase(page, options = {}) {
     if (table === "players" && options.mutablePlayers) {
       const method = route.request().method();
       const json = (status, body) => route.fulfill({ status, contentType: "application/json", body: JSON.stringify(body) });
-      const rows = store.players.filter((row) => matchesFilters(row, url.searchParams, ["id", "is_ycac_member", "is_student"]));
+      const rows = store.players.filter((row) => matchesFilters(row, url.searchParams, ["id", "is_ycac_member", "is_ycac_staff", "is_student"]));
       if (method === "PATCH") {
         const patch = route.request().postDataJSON() || {};
         rows.forEach((row) => Object.assign(row, patch));

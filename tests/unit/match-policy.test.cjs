@@ -33,6 +33,11 @@ test("appearance fees distinguish member exemptions, known rates, and missing da
   const official = { is_official: true };
   const nonMember = { is_ycac_member: false, is_student: false };
   assert.deepEqual(feeForAppearance({ is_ycac_member: true }, official), { amount: 0, reason: "member" });
+  assert.deepEqual(feeForAppearance({ ...nonMember, is_ycac_staff: true }, {}), { amount: 0, reason: "staff" });
+  assert.deepEqual(feeForAppearance({ primary_position: "CB" }, { is_official: false }, "GK"), { amount: 0, reason: "goalkeeper" });
+  assert.deepEqual(feeForAppearance({ primary_position: "GK" }, {}), { amount: 0, reason: "goalkeeper" });
+  assert.deepEqual(feeForAppearance({ ...nonMember, primary_position: "GK" }, official, "CB"), { amount: 1000, reason: "standard" });
+  assert.equal(participationFee({ ...nonMember, is_ycac_staff: true }, official), null);
   assert.deepEqual(feeForAppearance({}, official), { amount: null, reason: "membershipUnknown" });
   assert.deepEqual(feeForAppearance(nonMember, official), { amount: 1000, reason: "standard" });
   assert.deepEqual(feeForAppearance({ is_ycac_member: false }, official), { amount: 1000, reason: "standard" });
