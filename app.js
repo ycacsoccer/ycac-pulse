@@ -139,14 +139,14 @@ function renderMemberParticipation(data) {
   const memberIds = new Set(memberSquad.map((player) => player.id));
   document.querySelector("#squad-chips").innerHTML = memberSquad.map((player) => `
     <a class="core-player-card" href="player.html?id=${encodeURIComponent(player.id)}">
-      <span class="core-player-portrait">
-        ${player.shirt_number != null ? `<span class="core-player-number">#${esc(player.shirt_number)}</span>` : ""}
-        ${photoCell(player)}
-        ${player.primary_position ? `<span class="core-player-position">${esc(player.primary_position)}</span>` : ""}
-      </span>
+      <span class="core-player-portrait">${photoCell(player)}</span>
       <span class="core-player-details">
         <strong>${esc(player.display_name)}</strong>
-        <small class="${player.is_ycac_staff === true ? "core-player-staff" : ""}">${esc(t(player.is_ycac_staff === true ? "membershipStaff" : "membershipYes"))}</small>
+        <span class="core-player-meta">
+          ${player.shirt_number != null ? `<span class="core-player-number">#${esc(player.shirt_number)}</span>` : ""}
+          ${player.primary_position ? `<span class="core-player-position">${esc(player.primary_position)}</span>` : ""}
+          <small class="${player.is_ycac_staff === true ? "core-player-staff" : ""}">${esc(t(player.is_ycac_staff === true ? "indexSquadStaff" : "indexSquadMember"))}</small>
+        </span>
       </span>
     </a>`).join("");
   document.querySelector("#member-squad-empty").hidden = memberSquad.length > 0;

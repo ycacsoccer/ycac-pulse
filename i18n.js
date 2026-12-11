@@ -402,6 +402,7 @@ const YCACI18n = (() => {
     teamEmpty: "No team content published yet.",
     // public TML-first index (Phase 10)
     indexSquadTitle: "Core YC&AC Member Squad",
+    indexSquadMember: "Member", indexSquadStaff: "Staff",
     indexMemberSquadEmpty: "No players are marked as YC&AC members or staff.",
     indexMemberTrendTitle: "YC&AC Member & Staff Participation",
     indexMemberTrendNote: "Members and staff as a share of recorded players in each completed match, newest first. Based on current membership status.",
@@ -797,6 +798,7 @@ const YCACI18n = (() => {
     teamEmpty: "まだ公開されているコンテンツはありません。",
     // public TML-first index (Phase 10)
     indexSquadTitle: "YC&AC会員・スタッフの主力メンバー",
+    indexSquadMember: "会員", indexSquadStaff: "スタッフ",
     indexMemberSquadEmpty: "YC&AC会員またはスタッフとして登録された選手はいません。",
     indexMemberTrendTitle: "YC&AC会員・スタッフの出場割合",
     indexMemberTrendNote: "各試合の出場記録をもとに、現在YC&AC会員・スタッフの選手が占める割合を、新しい試合から順に表示します。",
@@ -1192,6 +1194,7 @@ const YCACI18n = (() => {
     teamEmpty: "暂无发布的内容。",
     // public TML-first index (Phase 10)
     indexSquadTitle: "YC&AC 会员和员工核心阵容",
+    indexSquadMember: "会员", indexSquadStaff: "员工",
     indexMemberSquadEmpty: "没有球员被标记为 YC&AC 会员或员工。",
     indexMemberTrendTitle: "YC&AC 会员和员工参赛占比",
     indexMemberTrendNote: "按比赛日期从新到旧显示。每场比例按已登记的出场球员和当前会员身份计算。",

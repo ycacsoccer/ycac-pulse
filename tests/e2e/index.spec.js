@@ -156,7 +156,7 @@ test("the core member squad and newest-first participation chart include staff a
   await expect(squad.getByRole("heading", { name: "Core YC&AC Member Squad" })).toBeVisible();
   const cards = squad.locator(".core-player-card");
   await expect(cards.locator("strong")).toHaveText(memberSquadNames);
-  await expect(cards.locator("small")).toHaveText(["YC&AC member", "YC&AC Staff", "YC&AC member"]);
+  await expect(cards.locator("small")).toHaveText(["Member", "Staff", "Member"]);
   await expect(cards.first().locator(".core-player-number")).toHaveText("#1");
   await expect(cards.locator(".core-player-position")).toHaveText(["GK", "LW", "RW"]);
   const trend = squad.locator("#member-participation-chart .member-trend-bar");
