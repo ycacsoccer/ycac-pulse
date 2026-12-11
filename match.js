@@ -66,7 +66,7 @@
 
   function renderBand() {
     const panel = $("band-panel");
-    panel.hidden = state.mode !== "ok" || isFinal(state.match) || !window.YCACBandTemplates;
+    panel.hidden = state.mode !== "ok" || isFinal(state.match) || YCACMatchPolicy.standaloneEvent(state.match) || !window.YCACBandTemplates;
     if (panel.hidden) return;
     if (state.bandDrafts?.id !== state.match.id) state.bandDrafts = { id: state.match.id, ...YCACBandTemplates.generate(state.match) };
     $("band-deadline").textContent = t("bandSetupIntro");
@@ -102,7 +102,7 @@
 
   function renderReminder(forecast) {
     const panel = $("reminder-panel");
-    panel.hidden = state.mode !== "ok" || isFinal(state.match) || !window.YCACBandTemplates?.generateReminder;
+    panel.hidden = state.mode !== "ok" || isFinal(state.match) || YCACMatchPolicy.standaloneEvent(state.match) || !window.YCACBandTemplates?.generateReminder;
     if (panel.hidden) return;
     if (state.reminderDraft?.id !== state.match.id) {
       state.reminderDraft = {
@@ -163,9 +163,10 @@
       return;
     }
     const final = isFinal(m);
-    const score = final
-      ? `YC&amp;AC <span class="match-score">${m.ycac_goals}–${m.opponent_goals}</span> ${esc(m.opponent)}`
-      : `YC&amp;AC ${esc(t("versus"))} ${esc(m.opponent)}`;
+    const finalScore = final ? `<span class="match-score">${m.ycac_goals}–${m.opponent_goals}</span>` : "";
+    const score = YCACMatchPolicy.standaloneEvent(m)
+      ? `${esc(m.opponent)} ${finalScore}`
+      : `YC&amp;AC ${final ? finalScore : esc(t("versus"))} ${esc(m.opponent)}`;
     const days = final ? null : dayCount(m.date);
     const countdown = days === 0 ? esc(t("matchCountdownToday"))
       : days > 0 ? `<strong class="hero-count">${esc(t("matchCountdown", { n: days }))}</strong>` : "";
@@ -580,20 +581,20 @@
   /* Signups (public): every status is editable on an upcoming fixture — add a
      player as confirmed (or any status), move a player between statuses, or
      remove a signup entirely. The squad picker's roster badges read the same
-     state.signups, so both panels stay aligned. Played matches stay read-only. */
+     state.signups, so both panels stay aligned until the squad is confirmed. */
   function renderSignups() {
     const panel = $("signups-panel");
     const target = $("match-signups");
     panel.hidden = state.mode !== "ok";
     if (panel.hidden) { target.innerHTML = ""; return; }
-    const editable = !isFinal(state.match);
+    const editable = !squadLocked();
     if (!state.signups.length && !editable) { target.innerHTML = empty("matchNoSignups"); return; }
     const options = (selected) => SIGNUP_STATES
       .map((status) => `<option value="${status}" ${status === selected ? "selected" : ""}>${esc(t(SIGNUP_KEYS[status]))}</option>`)
       .join("");
     const chosen = new Set(state.signups.map((signup) => signup.player_id));
     const addable = [...state.playersById.values()]
-      .filter((player) => player.active !== false && !chosen.has(player.id))
+      .filter((player) => (isFinal(state.match) || player.active !== false) && !chosen.has(player.id))
       .sort((a, b) => String(a.display_name).localeCompare(String(b.display_name)));
     const addRow = editable ? `
       <form class="signup-add" id="signup-add">
@@ -660,6 +661,7 @@
   /* Write the change first, then re-render both panels — the picker roster
      badges come from the same state.signups so they follow automatically. */
   async function setSignupStatus(playerId, status) {
+    if (squadLocked() || !SIGNUP_STATES.includes(status)) return;
     const name = squadPlayer(playerId).display_name;
     try {
       await YCACData.update("signups", { status, responded_at: new Date().toISOString(), entered_by: email() }, `match_id=eq.${state.match.id}&player_id=eq.${playerId}`);
@@ -676,6 +678,7 @@
   }
 
   async function removeSignup(playerId) {
+    if (squadLocked()) return;
     const name = squadPlayer(playerId).display_name;
     try {
       await YCACData.remove("signups", `match_id=eq.${state.match.id}&player_id=eq.${playerId}`);
@@ -691,6 +694,7 @@
   }
 
   async function addSignup() {
+    if (squadLocked()) return;
     const playerId = $("signup-player")?.value;
     const status = $("signup-status")?.value || "confirmed";
     if (!playerId) return;
@@ -1063,6 +1067,7 @@
       state.seasonIndex = new Map(YCACStats.computeSeason({ players: [...state.playersById.values()], matches: state.allMatches, appearances: state.allAppearances, goals: state.allGoals }).players.map((entry) => [entry.id, entry]));
       setSquadStatus("squadLocked");
       renderLineup();
+      renderSignups();
     } catch (error) {
       if (!error?.status || error.status >= 500) { squad.stale = true; setSquadStatus("squadRefreshUnknown"); }
       else setSquadStatus(squadErrorKey(error, "squadConfirmFail"));
@@ -1358,7 +1363,7 @@
   $("squad-confirm").addEventListener("click", confirmMatchSquad);
   $("squad-image").addEventListener("click", saveSquadImage);
 
-  // ---- signups events (coach, upcoming fixtures) ----------------------------
+  // ---- signups events (unconfirmed squads) ----------------------------------
 
   $("match-signups").addEventListener("change", (event) => {
     const select = event.target.closest && event.target.closest("[data-signup-status]");

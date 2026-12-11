@@ -33,7 +33,8 @@
     return { amount, reason: amount === null ? "rateUnknown" : "standard" };
   }
 
-  const api = { officialStatus, statusKey, nonMemberRates, participationFee, feeForAppearance };
+  const standaloneEvent = (match) => String(match.id || "").startsWith("b-event-");
+  const api = { officialStatus, statusKey, nonMemberRates, participationFee, feeForAppearance, standaloneEvent };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   if (typeof window !== "undefined") window.YCACMatchPolicy = api;
 })();

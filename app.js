@@ -18,6 +18,7 @@ let dashboardData;
 function playerName(players, id) { return players.get(id)?.display_name || id; }
 function formatDate(value) { return YCACI18n.formatDate(value); }
 const competitionLabel = (match) => match.competition === "Friendly Match" ? t("friendlyMatches") : match.competition;
+const matchName = (match) => esc(YCACMatchPolicy.standaloneEvent(match) ? match.opponent : `${t("versus")} ${match.opponent}`);
 
 /* Season snapshot for one lens (TML / friendly / all) — wins, goals, GD, win
    rate, clean sheets. The band repaints from these without a page reload. */
@@ -83,13 +84,13 @@ function renderMatchday(fixtures, finals) {
   const cards = [];
   if (next) {
     const signups = `${next.standard_signup_url ? `<a href="${esc(next.standard_signup_url)}" target="_blank" rel="noreferrer">${t("standardSignup")}</a>` : ""}${next.priority_signup_url ? `<a href="${esc(next.priority_signup_url)}" target="_blank" rel="noreferrer">${t("prioritySignup")}</a>` : ""}`;
-    cards.push(`<article class="md-card"><p class="eyebrow">${esc(t("mdNextMatch"))}</p><div class="md-line"><span class="md-date">${formatDate(next.date)}</span><span class="md-kickoff">${esc(next.kickoff || "TBC")}<small>${esc(t("kickoff"))}</small></span></div><div class="md-opponent"><a href="match.html?id=${encodeURIComponent(next.id)}">${esc(t("versus"))} ${esc(next.opponent)}</a></div><div class="md-meta">${esc(competitionLabel(next))} · ${esc(t(YCACMatchPolicy.statusKey(next)))}${next.venue ? ` · ${esc(next.venue)}` : ""}</div>${signups ? `<div class="fixture-actions">${signups}</div>` : ""}</article>`);
+    cards.push(`<article class="md-card"><p class="eyebrow">${esc(t("mdNextMatch"))}</p><div class="md-line"><span class="md-date">${formatDate(next.date)}</span><span class="md-kickoff">${esc(next.kickoff || "TBC")}<small>${esc(t("kickoff"))}</small></span></div><div class="md-opponent"><a href="match.html?id=${encodeURIComponent(next.id)}">${matchName(next)}</a></div><div class="md-meta">${esc(competitionLabel(next))} · ${esc(t(YCACMatchPolicy.statusKey(next)))}${next.venue ? ` · ${esc(next.venue)}` : ""}</div>${signups ? `<div class="fixture-actions">${signups}</div>` : ""}</article>`);
   }
   if (last) {
     const gf = Number(last.ycac_goals), ga = Number(last.opponent_goals);
     const outcome = gf > ga ? "win" : gf === ga ? "draw" : "loss";
     const letter = outcome === "win" ? t("vizWin") : outcome === "draw" ? t("vizDraw") : t("vizLoss");
-    cards.push(`<article class="md-card"><p class="eyebrow">${esc(t("mdLastResult"))}</p><div class="md-line"><span class="result-badge ${outcome}">${esc(letter)}</span><strong class="md-score">${gf}–${ga}</strong><span class="md-opponent"><a href="match.html?id=${encodeURIComponent(last.id)}">${esc(t("versus"))} ${esc(last.opponent)}</a></span></div><div class="md-meta">${formatDate(last.date)} · ${esc(competitionLabel(last))} · ${esc(t(YCACMatchPolicy.statusKey(last)))}</div></article>`);
+    cards.push(`<article class="md-card"><p class="eyebrow">${esc(t("mdLastResult"))}</p><div class="md-line"><span class="result-badge ${outcome}">${esc(letter)}</span><strong class="md-score">${gf}–${ga}</strong><span class="md-opponent"><a href="match.html?id=${encodeURIComponent(last.id)}">${matchName(last)}</a></span></div><div class="md-meta">${formatDate(last.date)} · ${esc(competitionLabel(last))} · ${esc(t(YCACMatchPolicy.statusKey(last)))}</div></article>`);
   }
   box.innerHTML = cards.join("") || `<div class="hero-note"><span>${esc(t("officialTeam"))}</span><strong>${esc(t("heroNote"))}</strong></div>`;
 }
@@ -109,7 +110,7 @@ function renderMatchLists(fixtures, tmlMatches, friendlyMatches) {
       [match.standard_signup_url, "standardSignup"], [match.priority_signup_url, "prioritySignup"],
     ].filter(([url]) => url).map(([url, label]) => `<a href="${esc(url)}" target="_blank" rel="noreferrer">${t(label)}</a>`).join("");
     return `<div class="fixture"><div class="fixture-date">${formatDate(match.date)}</div>
-      <div><div class="fixture-opponent"><a href="match.html?id=${encodeURIComponent(match.id)}">${t("versus")} ${esc(match.opponent)}</a></div>
+      <div><div class="fixture-opponent"><a href="match.html?id=${encodeURIComponent(match.id)}">${matchName(match)}</a></div>
       <div class="fixture-meta">${esc(competitionLabel(match))} · ${esc(t(YCACMatchPolicy.statusKey(match)))}${match.venue ? ` · ${esc(match.venue)}` : ""}</div>
       ${signups ? `<div class="fixture-actions">${signups}</div>` : ""}</div>
       <div class="fixture-time">${esc(match.kickoff || "TBC")}<br /><small>${t("kickoff")}</small></div></div>`;
@@ -122,7 +123,7 @@ function renderMatchLists(fixtures, tmlMatches, friendlyMatches) {
       const letter = outcome === "win" ? t("vizWin") : outcome === "draw" ? t("vizDraw") : t("vizLoss");
       const chip = match.competition === "Friendly Match" ? `<span class="comp-chip friendly">${esc(t("vizFriendly"))}</span>` : `<span class="comp-chip tml">TML</span>`;
       return `<a class="match" href="match.html?id=${encodeURIComponent(match.id)}"><div class="match-date">${formatDate(match.date)}</div>
-        <div><div class="match-opponent">${t("versus")} ${esc(match.opponent)}</div>
+        <div><div class="match-opponent">${matchName(match)}</div>
         <div class="match-meta">${chip}${esc(t(YCACMatchPolicy.statusKey(match)))}${match.venue ? ` · ${esc(match.venue)}` : ""}</div></div>
         <div class="match-end"><span class="result-badge ${outcome}">${esc(letter)}</span><span class="match-score ${outcome}">${gf}–${ga}</span></div></a>`;
     }).join("") || empty;

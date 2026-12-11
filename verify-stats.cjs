@@ -27,7 +27,7 @@ async function grab(table, query = "select=*") {
 }
 
 const EXPECTED = {
-  rows: { players: 48, matches: 17, appearances: 211, goals: 53 },
+  rows: { players: 48, matches: 20, appearances: 211, goals: 53 },
   counts: { all: 16, tml: 9, friendly: 7, players: 48, used: 38 },
   players: {
     rick: { tml: "7/9", friendly: "7/7", all: "14/16", tier: "core", reliability: 87 },
@@ -108,6 +108,15 @@ async function main() {
   check("6 Dec scorer", goals.filter((goal) => goal.match_id === "m010").map((goal) => goal.scorer_id).sort().join(","), "jude");
   check("13 Dec fixture", vottyFixture ? `${vottyFixture.date}|${vottyFixture.opponent}|${vottyFixture.competition}|${vottyFixture.home_away}|${vottyFixture.kickoff}` : "MISSING",
     "2026-12-13|Votty SC|TML Division 3|home|11:00");
+  const bandFixtures = [
+    ["b-event-eed79b8cbdbb62bf06d7", "2026-12-19|Year-End In-House 7v7|19:00"],
+    ["b-event-920e92fb6f9141f9f92f", "2026-12-26|Training Match (9v9 or 11v11)|16:00"],
+    ["b-event-4546f407043e04c5b2b1", "2027-01-11|YC&AC Soccer 7s – O30 Spring Series 2027|09:30"],
+  ];
+  for (const [id, expected] of bandFixtures) {
+    const match = matches.find((row) => row.id === id);
+    check(`BAND fixture ${expected.split("|")[0]}`, match ? `${match.date}|${match.opponent}|${match.kickoff}` : "MISSING", expected);
+  }
   if (confirmed) {
     const groups = new Set(savedSquads.map((row) => row.saved_squad_id));
     const picked = savedSquads.filter((row) => row.selection_type === "starter" || (row.selection_type === "sub" && row.played === true));

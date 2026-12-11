@@ -38,6 +38,9 @@ test("a completed match confirms only the substitutes who played and remains loc
   await expect(panel.locator("#squad-pitch [data-slot='0']")).toContainText(picked[0].display_name);
   await expect(panel.locator("#squad-pitch [data-slot='10']")).toContainText(picked[10].display_name);
   await expect(panel.locator("[data-played-sub]")).toHaveCount(3);
+  await expect(page.locator("#signup-add")).toBeVisible();
+  await page.locator('[data-signup-status="p-ada"]').selectOption("unavailable");
+  await expect(page.locator('[data-squad-add="p-ada"] .sa-status')).toHaveText("Unavailable");
   await expect(page.locator("#squad-confirm-hint")).toContainText("substitutes who actually played");
   for (const width of [320, 390, 1440]) {
     await page.setViewportSize({ width, height: 900 });
@@ -67,6 +70,7 @@ test("a completed match confirms only the substitutes who played and remains loc
   await expect(page.locator("#squad-confirm")).toBeHidden();
   await expect(page.locator("#squad-formation")).toBeDisabled();
   await expect(page.locator("#squad-save")).toBeDisabled();
+  await expect(page.locator("#signup-add")).toHaveCount(0);
   await expect(page.locator("#squad-pitch [data-slot='0']")).toBeDisabled();
   await expect(page.locator(`[data-played-sub="${picked[11].id}"]`)).toBeChecked();
   await expect(page.locator(`[data-played-sub="${picked[11].id}"]`)).toBeDisabled();

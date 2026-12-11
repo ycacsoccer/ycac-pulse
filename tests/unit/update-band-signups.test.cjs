@@ -1,6 +1,8 @@
 const assert = require("node:assert/strict");
 const test = require("node:test");
-const { eventKind, eventDate, eventUrl, rosterLookup, planSignups, applyPlan, SOURCE } = require("../../scripts/update-band-signups.cjs");
+const {
+  eventKind, eventDate, eventUrl, calendarGroups, existingFixture, kickoffOf, rosterLookup, planSignups, applyPlan, SOURCE,
+} = require("../../scripts/update-band-signups.cjs");
 
 test("BAND events must belong to the expected group, fixture and RSVP list", () => {
   const match = { opponent: "BFC Tokyo", competition: "TML Division 3" };
@@ -14,6 +16,36 @@ test("BAND events must belong to the expected group, fixture and RSVP list", () 
   assert.equal(eventUrl(`${url}?referrer=calendar`), url.replace("https://", "https://www."));
   assert.throws(() => eventUrl(url.replace("band.us", "example.com")), /YC&AC Pulse/);
   assert.throws(() => eventUrl(url.replaceAll("102232383", "1234")), /direct BAND event URL/);
+});
+
+test("calendar imports group signup rounds, skip holidays and use existing fixtures", () => {
+  const event = (id, title) => ({ date: "2026-12-26", id: `4/102232383/${id}/19700101`, title });
+  const dates = [
+    event("101", "TML Division 3 vs Rovers [STANDARD]"),
+    event("102", "TML Division 3 vs Rovers [YC&AC Priority]"),
+    event("103", "YC&AC 練習試合（9人制または11人制） / YC&AC Training Match (9v9 or 11v11)"),
+    event("104", "Food and drinks"),
+    event("105", "中止 / Training Match (9v9 or 11v11)"),
+    { ...event("106", "Christmas Day"), id: "5/4/647/20261226" },
+  ];
+  const [league, friendly] = calendarGroups(dates);
+  assert.deepEqual(Object.keys(league.events), ["standard", "priority"]);
+  assert.equal(friendly.opponent, "Training Match (9v9 or 11v11)");
+  assert.equal(friendly.standalone, true);
+  assert.equal(calendarGroups(dates).length, 2);
+  const match = { id: "m099", date: league.date, competition: league.competition, opponent: "Rovers" };
+  assert.equal(existingFixture([match], league), match);
+  const moved = { ...match, date: "2026-12-27", standard_signup_url: league.events.standard.url };
+  assert.equal(existingFixture([moved], league), moved);
+  assert.throws(() => existingFixture([match, moved], league), /Multiple site fixtures/);
+});
+
+test("import prefers the actual kickoff to the BAND meetup time", () => {
+  assert.equal(kickoffOf("15:30 集合\n⚽ 16:00–17:45 練習試合", "Saturday, Dec 26, 2026 3:30 PM - 5:45 PM"), "16:00");
+  assert.equal(kickoffOf("9:00 集合\n9:30 大会の試合開始予定", "Monday, Jan 11, 2027 9:00 AM - 4:00 PM"), "09:30");
+  assert.equal(kickoffOf("🕡 集合：18:30\n⚽ プレー時間：19:00〜21:30", "Saturday, Dec 19, 2026 7:00 PM - 9:30 PM"), "19:00");
+  assert.equal(kickoffOf("Meet at 3:30 PM", "Saturday, Dec 26, 2026 3:30 PM"), null);
+  assert.equal(kickoffOf("", "Saturday, Dec 26, 2026 3:30 PM"), "15:30");
 });
 
 const players = [

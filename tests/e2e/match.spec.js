@@ -192,14 +192,14 @@ test("a visitor edits signups on the match page and the picker stays aligned", a
   expect(errors).toEqual([]);
 });
 
-test("match page for a played match hides the squad picker and signup editing", async ({ page }) => {
+test("a legacy played match still allows signup editing", async ({ page }) => {
   const errors = watchErrors(page);
   await mockSupabase(page);
   await page.goto("/match.html?id=m1");
   await expect(page.locator("#match-hero")).toContainText("Rovers AFC");
   await expect(page.locator("#squad-panel")).toBeHidden();
   await expect(page.locator("#lineup-panel")).toBeVisible();
-  await expect(page.locator("#signup-add")).toHaveCount(0); // signups are read-only once played
+  await expect(page.locator("#signup-add")).toBeVisible();
   expect(errors).toEqual([]);
 });
 
