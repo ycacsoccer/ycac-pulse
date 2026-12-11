@@ -276,9 +276,16 @@
       players: [...state.playersById.values()], reports: window.YCACTeamBookings || [],
     });
     const source = (card) => t(card.source === "team" ? "disciplineTeamReport" : "disciplineLeagueReport");
-    const matchCards = !isFinal(state.match) ? [] : state.discipline.flatMap((row) => row.history
+    const final = isFinal(state.match);
+    const matchCards = !final ? [] : state.discipline.flatMap((row) => row.history
       .filter((card) => card.matchId === state.match.id).map((card) => ({ ...card, name: row.name })));
     const matchSummary = matchCards.length ? `<div class="discipline-match-cards"><h3>${esc(t("disciplineMatchCards"))}</h3>${matchCards.map((card) => `<div class="discipline-match-card"><strong>${esc(card.name)}</strong><span>${esc(source(card))}</span></div>`).join("")}</div>` : "";
+    const suspensions = state.discipline.filter((row) => row.suspended || row.provisionalSuspended);
+    const alerts = suspensions.length ? `<ul class="discipline-alerts">${suspensions.map((row) => `<li>
+      <strong>${esc(row.name)}</strong><span class="discipline-status ${row.suspended ? "is-suspended" : "is-at-risk"}">${esc(t(row.suspended ? "disciplineSuspended" : "disciplinePossibleSuspended"))}</span>
+    </li>`).join("")}</ul>` : "";
+    target.innerHTML = (matchSummary + alerts) || empty(final ? "disciplineMatchEmpty" : "disciplineSuspensionsEmpty");
+    $("discipline-details").hidden = !state.discipline.length;
     const rows = state.discipline.map((row) => {
       const status = row.suspended ? "disciplineSuspended" : row.pending ? "disciplinePending"
         : row.provisionalSuspended ? "disciplinePossibleSuspended" : row.provisionalPending ? "disciplinePossiblePending"
@@ -291,7 +298,7 @@
         <details><summary>${esc(t("disciplineHistory"))}</summary><ul>${history}</ul>${bans ? `<ul>${bans}</ul>` : ""}</details>
       </article>`;
     }).join("");
-    target.innerHTML = `<p class="fc-intro">${esc(t("disciplineRule"))}</p><p class="admin-note">${esc(t("disciplineSource", { date: formatDate(feed.updated) }))}</p>${matchSummary}${rows || empty("disciplineEmpty")}`;
+    $("discipline-ledger").innerHTML = `<p class="fc-intro">${esc(t("disciplineRule"))}</p><p class="admin-note">${esc(t("disciplineSource", { date: formatDate(feed.updated) }))}</p>${rows}`;
   }
 
   const suspendedPlayer = (id) => {
@@ -840,9 +847,9 @@
 
   /* The bench is the strongest of the players not in the XI: attending first,
      then core tier, then historical output for their position. */
-  function refreshBench() {
+  function refreshBench(roster = rosterSorted()) {
     const startingIds = new Set(squad.slots.map((slot) => slot.playerId).filter(Boolean));
-    squad.subs = rosterSorted()
+    squad.subs = roster
       .filter((player) => !startingIds.has(player.id) && !suspendedPlayer(player.id))
       .sort((a, b) => tierRank(a) - tierRank(b)
         || historicalScore(b, YCACStats.positionGroup(b.primary_position)) - historicalScore(a, YCACStats.positionGroup(a.primary_position)))
@@ -853,15 +860,16 @@
   }
 
   function suggestSquad() {
+    const roster = rosterSorted().filter((player) => signupStatusOf(player.id) === "confirmed" && !suspendedPlayer(player.id));
+    if (!roster.length) { setSquadStatus("pickerStatusNoConfirmed"); return; }
     resetFormation();
-    const roster = rosterSorted().filter((player) => !suspendedPlayer(player.id));
     squad.slots.forEach((slot) => {
       const candidate = roster
         .filter((player) => !squad.slots.some((item) => item.playerId === player.id) && YCACStats.positionGroup(player.primary_position) === slot.role)
         .sort((a, b) => tierRank(a) - tierRank(b) || historicalScore(b, slot.role) - historicalScore(a, slot.role))[0];
       if (candidate) slot.playerId = candidate.id;
     });
-    refreshBench();
+    refreshBench(roster);
     squad.dirty = true;
     setSquadStatus("pickerStatusSuggested");
     renderSquad();
@@ -1374,8 +1382,11 @@
 
   function renderAll() {
     renderHero();
-    document.querySelectorAll(".match-panel").forEach((panel) => { panel.hidden = state.mode !== "ok"; });
-    if (state.mode !== "ok") { $("goals-panel").hidden = true; return; }
+    const panels = [...$("match-content").querySelectorAll(".match-panel")];
+    const ready = state.mode === "ok";
+    $("match-nav").hidden = !ready;
+    for (const panel of panels) panel.hidden = !ready;
+    if (!ready) return;
     renderBand();
     const forecast = renderForecast();
     renderReminder(forecast);
@@ -1389,6 +1400,13 @@
     renderLeague();
     renderSignups();
     renderNotes();
+    $("match-nav-links").innerHTML = [
+      `<li><a href="#match-hero">${esc(t("matchNavOverview"))}</a></li>`,
+      ...panels.filter((panel) => !panel.hidden).map((panel) => {
+        const heading = panel.querySelector("h2");
+        return `<li><a href="#${panel.id}">${esc(t(heading.dataset.i18n))}</a></li>`;
+      }),
+    ].join("");
   }
 
   function showMissing() { state.mode = "missing"; state.match = null; renderAll(); }
@@ -1511,6 +1529,7 @@
       const match = matches.find((row) => row.id === id);
       if (!match) { showMissing(); return; }
       state.match = match;
+      if (isFinal(match)) $("settlement-panel").after($("signups-panel"), $("notes-panel"));
       state.allMatches = matches;
       state.apps = apps.filter((row) => row.match_id === id);
       state.allAppearances = apps;
@@ -1529,6 +1548,8 @@
       }
       state.mode = "ok";
       renderAll();
+      const target = $(location.hash.slice(1));
+      if (target?.classList.contains("match-panel") && !target.hidden) target.scrollIntoView({ behavior: "instant" });
     } catch (error) {
       console.error(error);
       showError();

@@ -16,8 +16,39 @@ test("public visitor gets the full squad picker on an upcoming fixture", async (
   await expect(page.locator("#match-hero")).toContainText("Titans FC");
   await expect(page.locator("#squad-panel")).toBeVisible(); // wave 33: public reads saved_squads/signups
   await expect(page.locator("#signups-panel")).toBeVisible();
+  const menu = page.getByRole("navigation", { name: "On this page" });
+  await expect(menu.getByRole("link", { name: "Lineup", exact: true })).toHaveCount(0);
+  const links = await menu.getByRole("link").evaluateAll((items) => items.map((item) => item.hash));
+  expect(links.slice(0, 5)).toEqual(["#match-hero", "#signups-panel", "#discipline-panel", "#squad-panel", "#settlement-panel"]);
+  await menu.getByRole("link", { name: "Match squad" }).click();
+  await expect(page).toHaveURL(/#squad-panel$/);
   expect(publicOnly(api)).toBe(true); // the anon role may read every table asked for
   expect(errors).toEqual([]);
+});
+
+test("Suggest squad fills the XI and bench only from confirmed signups", async ({ page }) => {
+  const { store } = await mockSupabase(page, { mutablePlayers: true });
+  store.players.push(
+    { id: "p-gk", display_name: "Second Keeper", primary_position: "GK", active: true },
+    { id: "p-wait", display_name: "Waitlisted Midfielder", primary_position: "CM", active: true },
+    { id: "p-none", display_name: "Unanswered Defender", primary_position: "CB", active: true },
+  );
+  store.signups.push(
+    { match_id: "x1", player_id: "p-gk", status: "confirmed" },
+    { match_id: "x1", player_id: "p-wait", status: "waitlist" },
+  );
+  await page.goto("/match.html?id=x1");
+  await page.locator("#squad-availability").selectOption("");
+  await page.getByRole("button", { name: "Suggest squad" }).click();
+  const starters = page.locator("#squad-pitch .assigned");
+  await expect(starters).toHaveCount(3);
+  for (const name of ["Ada Sato", "Ben Miller", "Dana Park"]) {
+    await expect(starters.filter({ hasText: name })).toHaveCount(1);
+  }
+  const bench = page.locator("#squad-bench .assigned");
+  await expect(bench).toHaveCount(1);
+  await expect(bench).toContainText("Second Keeper");
+  await expect(page.locator("#squad-status")).toContainText("Suggested from confirmed players");
 });
 
 test("the full picker on an upcoming fixture: pitch, bench, save", async ({ page }) => {

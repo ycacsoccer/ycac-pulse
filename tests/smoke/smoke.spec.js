@@ -108,6 +108,9 @@ test("a live fixture detail opens every panel for anonymous visitors", async ({ 
   await expect(page.locator("#social-draft")).toHaveValue(/#YCACPulse #YCAC #YCACSoccer #YokohamaFootball #FootballInJapan/);
   await expect(page.locator("#settlement-pdf")).toBeEnabled();
   await expect(page.locator("#match-settlement")).toContainText("Corinthians Harbour FC");
+  const menu = page.getByRole("navigation", { name: "On this page" }).getByRole("link");
+  await expect(menu.nth(1)).toHaveAttribute("href", "#goals-panel");
+  await expect(menu.nth(2)).toHaveAttribute("href", "#lineup-panel");
 });
 
 test("the played Kilimanjaro match exposes the squad confirmation flow", async ({ page }) => {
@@ -128,6 +131,7 @@ test("the played Kilimanjaro match exposes the squad confirmation flow", async (
   const muro = page.locator("#discipline-panel .discipline-match-card", { hasText: "Muro" });
   await expect(muro).toHaveCount(1);
   await expect(muro).toContainText(/Team report|League publication/);
+  await expect(page.locator("#discipline-ledger")).toBeHidden();
   await expect(page.locator("#discipline-panel .discipline-player", { hasText: "Muro" })).toContainText(/yellow card/);
   expect(errors).toEqual([]);
 });

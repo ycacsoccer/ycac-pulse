@@ -22,159 +22,170 @@
     <main class="coach-main match-main">
       <section id="match-hero" class="match-hero" aria-live="polite"></section>
 
-      <section id="forecast-panel" class="panel match-panel" hidden>
-        <div class="section-heading">
-          <div>
-            <h2 data-i18n="matchForecast">Match forecast</h2>
-            <p class="fc-intro" data-i18n="matchForecastIntro">League position, recent form and head-to-head before kickoff.</p>
-          </div>
-        </div>
-        <div id="match-forecast"></div>
-      </section>
+      <div class="match-layout">
+        <nav id="match-nav" class="match-nav" aria-labelledby="match-nav-title" hidden>
+          <h2 id="match-nav-title" data-i18n="matchNavTitle">On this page</h2>
+          <ul id="match-nav-links"></ul>
+        </nav>
 
-      <section id="discipline-panel" class="panel match-panel" hidden>
-        <div class="section-heading"><div><h2 data-i18n="disciplineTitle">Yellow cards &amp; suspensions</h2></div></div>
-        <div id="match-discipline"></div>
-      </section>
+        <div id="match-content" class="match-content">
+          <section id="goals-panel" class="panel match-panel" hidden>
+            <div class="section-heading"><div><h2 data-i18n="statGoals">Goals</h2></div></div>
+            <div id="match-goals"></div>
+          </section>
 
-      <section id="squad-panel" class="panel match-panel" hidden>
-        <div class="section-heading">
-          <div><h2 data-i18n="matchSquad">Match squad</h2></div>
-          <div class="squad-controls">
-            <label class="squad-formation"><span data-i18n="pickerFormation">Formation</span>
-              <select id="squad-formation" aria-label="Formation">
-                <option value="433">4-3-3</option>
-                <option value="4231" selected>4-2-3-1</option>
-                <option value="442">4-4-2</option>
-                <option value="352">3-5-2</option>
-              </select>
-            </label>
-            <button id="squad-suggest" class="quiet-button small" type="button" data-i18n="pickerSuggest">Suggest squad</button>
-            <button id="squad-refresh-bench" class="quiet-button small" type="button" data-i18n="pickerRefreshBench">Refresh bench</button>
-            <button id="squad-clear" class="quiet-button small" type="button" data-i18n="pickerClear">Clear squad</button>
-            <button id="squad-copy" class="quiet-button small" type="button" data-i18n="pickerCopy">Copy lineup</button>
-            <button id="squad-save" class="primary-button small" type="button" data-i18n="pickerSaveSquad">Save squad</button>
-            <button id="squad-confirm" class="primary-button small" type="button" data-i18n="squadConfirm" hidden>Confirm squad</button>
-            <button id="squad-image" class="primary-button small" type="button" data-i18n="pickerImage">Save squad image</button>
-          </div>
-        </div>
-        <p id="squad-status" class="squad-status" aria-live="polite"></p>
-        <p id="squad-confirm-hint" class="squad-confirm-hint"></p>
-        <div class="pk-layout">
-          <div class="pk-pitch-panel">
-            <div id="squad-pitch" class="pk-pitch" aria-label="Starting XI pitch"></div>
-            <div class="pk-bench-heading">
-              <span data-i18n="pickerBench">Matchday bench</span>
-              <strong><span id="squad-bench-count">0</span> <span data-i18n="pickerSubs">/ 9 substitutes</span></strong>
+          <section id="lineup-panel" class="panel match-panel" hidden>
+            <div class="section-heading"><div><h2 data-i18n="matchLineup">Lineup</h2></div></div>
+            <div id="match-lineup"></div>
+          </section>
+
+          <section id="signups-panel" class="panel match-panel" hidden>
+            <div class="section-heading"><div><h2 data-i18n="coachSignups">Signups</h2></div></div>
+            <div id="match-signups"></div>
+          </section>
+
+          <section id="discipline-panel" class="panel match-panel match-discipline-panel" aria-labelledby="discipline-title" hidden>
+            <h2 id="discipline-title" data-i18n="disciplineTitle">Yellow cards &amp; suspensions</h2>
+            <div id="match-discipline"></div>
+            <details id="discipline-details" class="discipline-details" hidden>
+              <summary data-i18n="disciplineSeasonHistory">Season card history</summary>
+              <div id="discipline-ledger"></div>
+            </details>
+          </section>
+
+          <section id="squad-panel" class="panel match-panel" hidden>
+            <div class="section-heading">
+              <div><h2 data-i18n="matchSquad">Match squad</h2></div>
+              <div class="squad-controls">
+                <label class="squad-formation"><span data-i18n="pickerFormation">Formation</span>
+                  <select id="squad-formation" aria-label="Formation">
+                    <option value="433">4-3-3</option>
+                    <option value="4231" selected>4-2-3-1</option>
+                    <option value="442">4-4-2</option>
+                    <option value="352">3-5-2</option>
+                  </select>
+                </label>
+                <button id="squad-suggest" class="quiet-button small" type="button" data-i18n="pickerSuggest">Suggest squad</button>
+                <button id="squad-refresh-bench" class="quiet-button small" type="button" data-i18n="pickerRefreshBench">Refresh bench</button>
+                <button id="squad-clear" class="quiet-button small" type="button" data-i18n="pickerClear">Clear squad</button>
+                <button id="squad-copy" class="quiet-button small" type="button" data-i18n="pickerCopy">Copy lineup</button>
+                <button id="squad-save" class="primary-button small" type="button" data-i18n="pickerSaveSquad">Save squad</button>
+                <button id="squad-confirm" class="primary-button small" type="button" data-i18n="squadConfirm" hidden>Confirm squad</button>
+                <button id="squad-image" class="primary-button small" type="button" data-i18n="pickerImage">Save squad image</button>
+              </div>
             </div>
-            <div id="squad-bench" class="pk-bench" aria-label="Substitute slots"></div>
-          </div>
-          <aside class="pk-roster-panel">
-            <div class="pk-roster-heading">
-              <span data-i18n="pickerAvailable">Available squad</span>
-              <select id="squad-availability" data-i18n-aria="signupStatus">
-                <option value="" data-i18n="filterAll">All</option>
-                <option value="confirmed" data-i18n="signupConfirmed" selected>Confirmed</option>
-                <option value="waitlist" data-i18n="signupWaitlist">Waitlist</option>
-                <option value="none" data-i18n="adminNoResponse">No response</option>
-                <option value="declined" data-i18n="signupDeclined">Declined</option>
-                <option value="unavailable" data-i18n="signupUnavailable">Unavailable</option>
-              </select>
-              <input id="squad-search" type="search" data-i18n-placeholder="pickerSearch" data-i18n-aria="pickerSearch" />
+            <p id="squad-status" class="squad-status" aria-live="polite"></p>
+            <p id="squad-confirm-hint" class="squad-confirm-hint"></p>
+            <div class="pk-layout">
+              <div class="pk-pitch-panel">
+                <div id="squad-pitch" class="pk-pitch" aria-label="Starting XI pitch"></div>
+                <div class="pk-bench-heading">
+                  <span data-i18n="pickerBench">Matchday bench</span>
+                  <strong><span id="squad-bench-count">0</span> <span data-i18n="pickerSubs">/ 9 substitutes</span></strong>
+                </div>
+                <div id="squad-bench" class="pk-bench" aria-label="Substitute slots"></div>
+              </div>
+              <aside class="pk-roster-panel">
+                <div class="pk-roster-heading">
+                  <span data-i18n="pickerAvailable">Available squad</span>
+                  <select id="squad-availability" data-i18n-aria="signupStatus">
+                    <option value="" data-i18n="filterAll">All</option>
+                    <option value="confirmed" data-i18n="signupConfirmed" selected>Confirmed</option>
+                    <option value="waitlist" data-i18n="signupWaitlist">Waitlist</option>
+                    <option value="none" data-i18n="adminNoResponse">No response</option>
+                    <option value="declined" data-i18n="signupDeclined">Declined</option>
+                    <option value="unavailable" data-i18n="signupUnavailable">Unavailable</option>
+                  </select>
+                  <input id="squad-search" type="search" data-i18n-placeholder="pickerSearch" data-i18n-aria="pickerSearch" />
+                </div>
+                <div id="squad-roster"></div>
+              </aside>
             </div>
-            <div id="squad-roster"></div>
-          </aside>
+            <div class="pk-sheet">
+              <span class="eyebrow" data-i18n="pickerSheet">Team sheet</span>
+              <p id="squad-sheet"></p>
+            </div>
+          </section>
+
+          <section id="settlement-panel" class="panel match-panel" aria-labelledby="settlement-title" hidden>
+            <div class="section-heading">
+              <h2 id="settlement-title" data-i18n="matchSettlementTitle">Participation &amp; Fee Settlement</h2>
+              <button id="settlement-pdf" type="button" class="quiet-button small" data-i18n="matchSettlementPdf">Share PDF</button>
+            </div>
+            <div id="match-settlement"></div>
+            <p id="settlement-status" class="signup-notice" role="status" aria-live="polite"></p>
+          </section>
+
+          <section id="forecast-panel" class="panel match-panel" hidden>
+            <div class="section-heading">
+              <div>
+                <h2 data-i18n="matchForecast">Match forecast</h2>
+                <p class="fc-intro" data-i18n="matchForecastIntro">League position, recent form and head-to-head before kickoff.</p>
+              </div>
+            </div>
+            <div id="match-forecast"></div>
+          </section>
+
+          <section id="context-panel" class="panel match-panel" hidden>
+            <div class="section-heading"><div><h2 data-i18n="matchContextTitle">Result in context</h2></div></div>
+            <div id="match-context"></div>
+          </section>
+
+          <section id="h2h-panel" class="panel match-panel" hidden>
+            <div class="section-heading"><div><h2 data-i18n="matchForecastHead">Head-to-head</h2></div></div>
+            <div id="match-h2h"></div>
+          </section>
+
+          <section id="league-panel" class="panel match-panel" hidden>
+            <div class="section-heading">
+              <div>
+                <h2 data-i18n="leagueFormTitle">League form</h2>
+                <p class="fc-intro" data-i18n="leagueFormIntro">Both clubs' recent TML Division 3 results and next fixtures, from the competition's published page.</p>
+              </div>
+            </div>
+            <div id="match-league"></div>
+          </section>
+
+          <section id="notes-panel" class="panel match-panel" hidden>
+            <div class="section-heading"><div><h2 data-i18n="matchReview">Coach's review</h2></div></div>
+            <div id="match-notes"></div>
+          </section>
+
+          <section id="band-panel" class="panel match-panel" hidden>
+            <div class="section-heading"><div>
+              <h2 data-i18n="bandTitle">BAND sign-up drafts</h2>
+              <p class="fc-intro" data-i18n="bandIntro">Copy a bilingual description into your BAND event. Meeting is 60 minutes and warm-up 40 minutes before kickoff. Defaults: 11-a-side, 40 minutes each half. Edit as needed; drafts are not saved or posted automatically.</p>
+            </div></div>
+            <p id="band-deadline" class="admin-note"></p>
+            <div id="match-band" class="band-drafts"></div>
+            <p id="band-status" class="signup-notice" role="status" aria-live="polite"></p>
+          </section>
+
+          <section id="reminder-panel" class="panel match-panel" hidden>
+            <div class="section-heading"><div>
+              <h2 data-i18n="reminderTitle">Pre-Match Reminder</h2>
+              <p class="fc-intro" data-i18n="reminderIntro">A bilingual draft based on match details, the forecast and today's date in Japan. Check the latest standings, squad, default timings and format before sharing. Edits are not saved or posted automatically.</p>
+            </div></div>
+            <div class="band-draft">
+              <div class="band-draft-heading"><label for="reminder-draft" data-i18n="reminderLabel">Reminder draft</label><button id="reminder-copy" type="button" class="quiet-button small" data-i18n="reminderCopy">Copy reminder</button></div>
+              <textarea id="reminder-draft" rows="24" spellcheck="false"></textarea>
+            </div>
+            <p id="reminder-status" class="signup-notice" role="status" aria-live="polite"></p>
+          </section>
+
+          <section id="social-panel" class="panel match-panel" hidden>
+            <div class="section-heading"><div>
+              <h2 data-i18n="socialTitle">Social Media Helper</h2>
+              <p class="fc-intro" data-i18n="socialIntro">An English Instagram caption based on this match. Review and edit before sharing. Edits are not saved or posted automatically.</p>
+            </div></div>
+            <div class="band-draft">
+              <div class="band-draft-heading"><label id="social-label" for="social-draft">Instagram lineup caption</label><button id="social-copy" type="button" class="quiet-button small" data-i18n="socialCopy">Copy caption</button></div>
+              <textarea id="social-draft" class="social-draft" rows="8" lang="en" spellcheck="false"></textarea>
+            </div>
+            <p id="social-status" class="signup-notice" role="status" aria-live="polite"></p>
+          </section>
         </div>
-        <div class="pk-sheet">
-          <span class="eyebrow" data-i18n="pickerSheet">Team sheet</span>
-          <p id="squad-sheet"></p>
-        </div>
-      </section>
-
-      <section id="settlement-panel" class="panel match-panel" aria-labelledby="settlement-title" hidden>
-        <div class="section-heading">
-          <h2 id="settlement-title" data-i18n="matchSettlementTitle">Participation &amp; Fee Settlement</h2>
-          <button id="settlement-pdf" type="button" class="quiet-button small" data-i18n="matchSettlementPdf">Share PDF</button>
-        </div>
-        <div id="match-settlement"></div>
-        <p id="settlement-status" class="signup-notice" role="status" aria-live="polite"></p>
-      </section>
-
-      <section id="lineup-panel" class="panel match-panel">
-        <div class="section-heading"><div><h2 data-i18n="matchLineup">Lineup</h2></div></div>
-        <div id="match-lineup"></div>
-      </section>
-
-      <section id="goals-panel" class="panel match-panel">
-        <div class="section-heading"><div><h2 data-i18n="statGoals">Goals</h2></div></div>
-        <div id="match-goals"></div>
-      </section>
-
-      <!-- wave 35: how a played result sits in its season + the club series -->
-      <section id="context-panel" class="panel match-panel" hidden>
-        <div class="section-heading"><div><h2 data-i18n="matchContextTitle">Result in context</h2></div></div>
-        <div id="match-context"></div>
-      </section>
-
-      <section id="h2h-panel" class="panel match-panel" hidden>
-        <div class="section-heading"><div><h2 data-i18n="matchForecastHead">Head-to-head</h2></div></div>
-        <div id="match-h2h"></div>
-      </section>
-
-      <!-- wave 36: both clubs' published Division 3 form, results + next fixtures -->
-      <section id="league-panel" class="panel match-panel" hidden>
-        <div class="section-heading">
-          <div>
-            <h2 data-i18n="leagueFormTitle">League form</h2>
-            <p class="fc-intro" data-i18n="leagueFormIntro">Both clubs' recent TML Division 3 results and next fixtures, from the competition's published page.</p>
-          </div>
-        </div>
-        <div id="match-league"></div>
-      </section>
-
-      <section id="signups-panel" class="panel match-panel" hidden>
-        <div class="section-heading"><div><h2 data-i18n="coachSignups">Signups</h2></div></div>
-        <div id="match-signups"></div>
-      </section>
-
-      <section id="notes-panel" class="panel match-panel" hidden>
-        <div class="section-heading"><div><h2 data-i18n="matchReview">Coach's review</h2></div></div>
-        <div id="match-notes"></div>
-      </section>
-
-      <section id="band-panel" class="panel match-panel" hidden>
-        <div class="section-heading"><div>
-          <h2 data-i18n="bandTitle">BAND sign-up drafts</h2>
-          <p class="fc-intro" data-i18n="bandIntro">Copy a bilingual description into your BAND event. Meeting is 60 minutes and warm-up 40 minutes before kickoff. Defaults: 11-a-side, 40 minutes each half. Edit as needed; drafts are not saved or posted automatically.</p>
-        </div></div>
-        <p id="band-deadline" class="admin-note"></p>
-        <div id="match-band" class="band-drafts"></div>
-        <p id="band-status" class="signup-notice" role="status" aria-live="polite"></p>
-      </section>
-
-      <section id="reminder-panel" class="panel match-panel" hidden>
-        <div class="section-heading"><div>
-          <h2 data-i18n="reminderTitle">Pre-Match Reminder</h2>
-          <p class="fc-intro" data-i18n="reminderIntro">A bilingual draft based on match details, the forecast and today's date in Japan. Check the latest standings, squad, default timings and format before sharing. Edits are not saved or posted automatically.</p>
-        </div></div>
-        <div class="band-draft">
-          <div class="band-draft-heading"><label for="reminder-draft" data-i18n="reminderLabel">Reminder draft</label><button id="reminder-copy" type="button" class="quiet-button small" data-i18n="reminderCopy">Copy reminder</button></div>
-          <textarea id="reminder-draft" rows="24" spellcheck="false"></textarea>
-        </div>
-        <p id="reminder-status" class="signup-notice" role="status" aria-live="polite"></p>
-      </section>
-
-      <section id="social-panel" class="panel match-panel" hidden>
-        <div class="section-heading"><div>
-          <h2 data-i18n="socialTitle">Social Media Helper</h2>
-          <p class="fc-intro" data-i18n="socialIntro">An English Instagram caption based on this match. Review and edit before sharing. Edits are not saved or posted automatically.</p>
-        </div></div>
-        <div class="band-draft">
-          <div class="band-draft-heading"><label id="social-label" for="social-draft">Instagram lineup caption</label><button id="social-copy" type="button" class="quiet-button small" data-i18n="socialCopy">Copy caption</button></div>
-          <textarea id="social-draft" class="social-draft" rows="8" lang="en" spellcheck="false"></textarea>
-        </div>
-        <p id="social-status" class="signup-notice" role="status" aria-live="polite"></p>
-      </section>
+      </div>
     </main>
 
     <footer><span data-i18n="footer">YC&amp;AC Pulse · Official Top Team of Yokohama Country &amp; Athletic Club</span> <a href="https://ycac.jp" target="_blank" rel="noreferrer">ycac.jp</a> <span id="build-info" class="build-info" hidden></span></footer>

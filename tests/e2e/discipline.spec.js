@@ -16,12 +16,18 @@ async function setup(page) {
   await page.route("**/fixtures.js*", (route) => route.fulfill({ contentType: "application/javascript", body: `window.YCACFixtures = ${JSON.stringify(feed)};` }));
 }
 
+const seasonHistory = (page) => page.locator("#discipline-details > summary");
+
 test("upcoming matches show card totals, dated history, risk and next-game suspension", async ({ page }) => {
   await setup(page);
   const errors = watchErrors(page);
   await page.goto("/match.html?id=x1");
   const panel = page.locator("#discipline-panel");
   await expect(panel).toBeVisible();
+  await expect(panel.locator(".discipline-alerts")).toContainText("Ben Miller");
+  await expect(panel.locator(".discipline-alerts")).toContainText("Suspended for this match");
+  await expect(panel.locator("#discipline-ledger")).toBeHidden();
+  await seasonHistory(page).click();
   await expect(panel.locator(".discipline-player")).toHaveCount(3);
   const ben = panel.locator(".discipline-player", { hasText: "Ben Miller" });
   await expect(ben).toContainText("3 yellow cards");
@@ -46,6 +52,7 @@ test("result reviews do not leak later bookings and can show published scorers",
   await setup(page);
   await page.route("**/rest/v1/goals?**", (route) => route.fulfill({ contentType: "application/json", body: "[]" }));
   await page.goto("/match.html?id=m2");
+  await seasonHistory(page).click();
   const ben = page.locator(".discipline-player", { hasText: "Ben Miller" });
   await expect(ben).toContainText("2 yellow cards");
   await expect(ben).toContainText("One yellow from suspension");
@@ -86,6 +93,8 @@ test("one known team report is displayed without claiming earlier cards are know
   await page.goto("/match.html?id=m007");
   const panel = page.locator("#discipline-panel");
   await expect(panel.locator(".discipline-match-card")).toContainText("Muro");
+  await expect(panel.locator("#discipline-ledger")).toBeHidden();
+  await seasonHistory(page).click();
   const row = panel.locator(".discipline-player", { hasText: "Muro" });
   await expect(row).toContainText("1 yellow card");
   await expect(row).toContainText("Provisional count: 1/3");
@@ -100,6 +109,7 @@ test("the match and season show Muro's reported yellow, with the confirmed squad
   const panel = page.locator("#discipline-panel");
   const card = panel.locator(".discipline-match-card", { hasText: "Muro" });
   await expect(card).toContainText("Team report — not confirmed in league feed");
+  await seasonHistory(page).click();
   const row = panel.locator(".discipline-player", { hasText: "Muro" });
   await expect(row).toContainText("3 yellow cards");
   await expect(row).toContainText("Includes unconfirmed team report");
@@ -127,7 +137,7 @@ test("the match and season show Muro's reported yellow, with the confirmed squad
 test("a reported third yellow warns provisionally but does not block picking or saving a player", async ({ page }) => {
   await setupMuro(page);
   await page.goto("/match.html?id=m008");
-  const row = page.locator(".discipline-player", { hasText: "Muro" });
+  const row = page.locator(".discipline-alerts li", { hasText: "Muro" });
   await expect(row).toContainText("Possible suspension for this match — confirm with league");
   await page.locator("#squad-availability").selectOption("");
   const player = page.locator('[data-squad-add="murat"]');
@@ -137,6 +147,7 @@ test("a reported third yellow warns provisionally but does not block picking or 
   await page.locator("#squad-save").click();
   await expect(page.locator("#squad-status")).toContainText("saved");
   await page.goto("/match.html?id=m006");
+  await seasonHistory(page).click();
   const earlier = page.locator(".discipline-player", { hasText: "Muro" });
   await expect(earlier).toContainText("2 yellow cards");
   await expect(earlier).not.toContainText("team report");
@@ -147,11 +158,12 @@ test("a later uniquely matched league publication replaces the report and can en
   await setupMuro(page, true);
   await page.goto("/match.html?id=m007");
   await expect(page.locator(".discipline-match-card", { hasText: "Muro" })).toContainText("League publication");
+  await seasonHistory(page).click();
   const row = page.locator(".discipline-player", { hasText: "Muro" });
   await expect(row).toContainText("3 yellow cards");
   await expect(row).not.toContainText("Includes unconfirmed team report");
   await page.goto("/match.html?id=m008");
-  await expect(page.locator(".discipline-player", { hasText: "Muro" })).toContainText("Suspended for this match");
+  await expect(page.locator(".discipline-alerts li", { hasText: "Muro" })).toContainText("Suspended for this match");
   await page.locator("#squad-availability").selectOption("");
   await expect(page.locator('[data-squad-add="murat"]')).toBeDisabled();
 });
@@ -160,6 +172,7 @@ test("ambiguous roster names do not cause a published ban to block either player
   const otherMuro = { ...muro, id: "murat-other" };
   await setupMuro(page, true, { players: [...fixtures.players, muro, otherMuro] });
   await page.goto("/match.html?id=m008");
+  await seasonHistory(page).click();
   await expect(page.locator(".discipline-player", { hasText: "Muro" })).toHaveCount(2);
   await page.locator("#squad-availability").selectOption("");
   await expect(page.locator('[data-squad-add="murat"]')).toBeEnabled();

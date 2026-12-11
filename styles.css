@@ -325,6 +325,20 @@ main { max-width: 1240px; margin: 0 auto; padding: 0 1.25rem 4rem; }.hero { disp
 }
 
 /* ---- match review (Phase 8) ---- */
+.match-layout { margin-top: 1.15rem; }
+.match-content { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.15rem; min-width: 0; }
+.match-panel, #match-hero { scroll-margin-top: 7rem; }
+.match-nav { margin-bottom: 1.15rem; padding: .65rem .8rem; border: 1px solid var(--line); border-top: 2px solid var(--gold); background: white; }
+.match-nav h2 { margin: 0; color: var(--muted); font-size: .72rem; }
+.match-nav ul { display: flex; gap: .25rem; padding: .15rem 0; margin: .3rem 0 0; list-style: none; overflow-x: auto; scrollbar-width: thin; }
+.match-nav li { flex: 0 0 auto; }
+.match-nav a { display: block; padding: .35rem .45rem; color: var(--navy); font-size: .78rem; font-weight: 700; text-decoration: none; }
+.match-nav a:hover, .match-nav a:focus-visible { color: var(--navy-deep); background: var(--gold-pale); }
+@media (min-width: 1050px) {
+  .match-layout { display: grid; grid-template-columns: 10.75rem minmax(0, 1fr); gap: 1.15rem; }
+  .match-nav { position: sticky; top: 5.5rem; align-self: start; max-height: calc(100vh - 7rem); margin: 0; overflow: auto; }
+  .match-nav ul { display: grid; gap: .1rem; overflow: visible; }
+}
 .match-hero { display: grid; gap: .5rem; justify-items: start; margin-top: 1.25rem; padding: clamp(1.4rem, 4vw, 2.4rem); color: white; background: radial-gradient(circle at 88% 15%, #285993 0, transparent 30%), linear-gradient(135deg, var(--navy-deep), var(--navy)); border-left: 4px solid var(--gold); }
 .match-hero .eyebrow { margin: 0; }
 .match-hero h1 { margin: 0; font-family: 'Libre Baskerville', Georgia, serif; font-size: clamp(1.5rem, 4.5vw, 2.6rem); font-weight: 400; letter-spacing: -.05em; }
@@ -952,16 +966,22 @@ svg.timing-svg, svg.trajectory-svg { display: block; width: 100%; height: auto; 
   .profile-competition-head .comp-chip { grid-column: auto; margin: 0; }
   .profile-competition-head > small { align-self: center; }
 }
-.discipline-player { border-top: 1px solid var(--line, #ddd); padding: 1rem 0; }
-.discipline-match-cards { margin: 1rem 0; padding: .8rem 1rem; background: #f7f4e8; }
-.discipline-match-cards h3 { margin: 0 0 .45rem; font-size: .9rem; }
-.discipline-match-card { display: flex; flex-wrap: wrap; align-items: baseline; gap: .25rem .75rem; font-size: .85rem; }
-.discipline-match-card span, .discipline-source { color: var(--muted); font-size: .75rem; }
-.discipline-heading { display: flex; flex-wrap: wrap; gap: .5rem 1rem; align-items: center; }
+.match-discipline-panel { padding: .7rem 1rem; }
+.match-discipline-panel h2 { margin: 0 0 .3rem; color: var(--navy); font-size: 1rem; }
+.match-discipline-panel .empty { margin: .25rem 0 0; }
+.discipline-match-cards, .discipline-alerts { display: flex; flex-wrap: wrap; align-items: baseline; gap: .25rem .8rem; }
+.discipline-match-cards h3 { margin: 0; color: var(--muted); font-size: .76rem; }
+.discipline-match-card, .discipline-alerts li { display: flex; flex-wrap: wrap; align-items: baseline; gap: .18rem .4rem; font-size: .78rem; }
+.discipline-alerts { list-style: none; padding: 0; margin: .25rem 0 0; }
+.discipline-match-card span, .discipline-source { color: var(--muted); font-size: .72rem; }
+.discipline-details { margin-top: .35rem; font-size: .76rem; }
+.discipline-details > summary { width: fit-content; color: var(--navy); font-weight: 700; cursor: pointer; }
+.discipline-player { border-top: 1px solid var(--line); padding: .55rem 0; }
+.discipline-heading { display: flex; flex-wrap: wrap; gap: .3rem .7rem; align-items: center; }
 .discipline-status { font-size: .8rem; font-weight: 700; }
-.discipline-player.is-suspended .discipline-status { color: #b42318; }
-.discipline-player.is-at-risk .discipline-status { color: #886100; }
-.discipline-player details { margin-top: .5rem; font-size: .85rem; }
+.discipline-player.is-suspended .discipline-status, .discipline-status.is-suspended { color: #b42318; }
+.discipline-player.is-at-risk .discipline-status, .discipline-status.is-at-risk { color: #886100; }
+.discipline-player details { margin-top: .35rem; font-size: .78rem; }
 .discipline-player summary { cursor: pointer; }
 .pk-card:disabled { opacity: .6; cursor: not-allowed; }
 .band-drafts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.25rem; }
