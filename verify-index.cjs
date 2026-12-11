@@ -122,8 +122,8 @@ async function main() {
   check(page.includes('id="season-record"') && app.includes("#season-record") && page.includes('data-seg="tml"') && app.includes("paintBand"),
     "segmented stat band wired (3 lenses → 6 cells, GD + win rate included)");
   check(!page.includes('id="tml-record"') && !app.includes("setStats("), "twin tml-/friendly- scorelines + setStats() removed");
-  check(page.includes('class="bento"') && ["b-fixtures", "b-results", "b-perf-tml", "b-perf-friendly", "b-squad", "b-status", "b-trajectory", "b-timing", "b-age"].every((cls) => page.includes(cls)),
-    "bento board: fixtures, results, performance ×2, trajectory, timing, age, squad, injuries");
+  check(page.includes('class="bento"') && ["b-fixtures", "b-results", "b-perf-tml", "b-perf-friendly", "b-member-trend", "b-status", "b-trajectory", "b-timing", "b-age"].every((cls) => page.includes(cls)),
+    "bento board: fixtures, results, performance ×2, trajectory, timing, age, member participation, injuries");
   // wave 24 — data modules wired: form guide + streak in the band, assists
   // beside the scorers, goal timing + trajectory in two new bento cells.
   check(page.includes('id="season-form"') && app.includes("#season-form") && page.includes('id="season-streak"') && app.includes("#season-streak") && app.includes("streakWon"),

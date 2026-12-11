@@ -150,9 +150,15 @@ test("wave 21: attendance is not a surface anywhere on the page", async ({ page 
 });
 
 test("the core member squad and newest-first participation chart include staff and members", async ({ page }) => {
+  const squad = page.locator(".hero + #core-member-squad");
+  await page.getByRole("link", { name: "Core Squad", exact: true }).click();
+  await expect(page).toHaveURL(/#core-member-squad$/);
+  await expect(squad.getByRole("heading", { name: "Core YC&AC Member Squad" })).toBeVisible();
   const chips = page.locator("#squad-chips .squad-chip");
   await expect(chips.locator(".sc-name")).toHaveText(memberSquadNames);
   await expect(chips.locator("small")).toHaveText(["YC&AC member", "YC&AC Staff", "YC&AC member"]);
+  await squad.getByRole("link", { name: "Participation trend" }).click();
+  await expect(page).toHaveURL(/#member-participation$/);
   const trend = page.locator("#member-participation-chart .member-trend-row");
   await expect(trend).toHaveCount(expected.finals);
   await expect(trend.nth(0)).toContainText("Comets SC");

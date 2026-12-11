@@ -588,7 +588,9 @@ a.match:hover { background: var(--gold-pale); }
 .squad-chip .monogram, .squad-chip .avatar { flex: none; width: 26px; height: 26px; font-size: .55rem; }
 .squad-chip .sc-name { color: var(--navy); font-size: .78rem; font-weight: 700; }
 .squad-chip small { color: var(--muted); font-size: .62rem; font-weight: 700; letter-spacing: .04em; }
-.member-trend h3 { margin: 0; color: var(--navy); font-size: 1rem; }
+.core-member-squad { margin-block: 1.25rem; border-top: 3px solid var(--gold); }
+.core-member-squad .section-heading { flex-wrap: wrap; gap: .75rem 1rem; }
+#core-member-squad, #member-participation { scroll-margin-top: 7rem; }
 .member-trend-chart { list-style: none; padding: 0; margin: .75rem 0 0; }
 .member-trend-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: .8rem; align-items: center; padding: .5rem 0; border-top: 1px solid var(--line); }
 .member-trend-match, .member-trend-data { display: grid; gap: .25rem; overflow-wrap: anywhere; }
@@ -788,9 +790,9 @@ a.timeline-entry:hover { background: var(--gold-pale); }
 .b-results { grid-column: span 7; }
 .b-perf-tml { grid-column: span 7; }
 .b-perf-friendly { grid-column: span 5; }
-.b-squad { grid-column: span 7; }
+.b-member-trend { grid-column: span 7; }
 .b-status { grid-column: span 5; }
-.bento:has(.b-status[hidden]) .b-squad { grid-column: span 12; }
+.bento:has(.b-status[hidden]) .b-member-trend { grid-column: span 12; }
 .b-age { grid-column: 1 / -1; border-top: 3px solid var(--gold); }
 .b-fixtures .fixtures { margin-bottom: 0; }
 @media (max-width: 1000px) { .bento > * { grid-column: 1 / -1; } }

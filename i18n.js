@@ -147,6 +147,7 @@ const YCACI18n = (() => {
     coachLoading: "Loading team data…", coachError: "Could not load team data — refresh to try again.",
     // profiles (Phase 6)
     navPlayers: "Players",
+    navCoreSquad: "Core Squad",
     playersTitle: "Players | YC&AC Pulse",
     playersEyebrow: "First team squad",
     playersHeading: "Players",
@@ -403,6 +404,7 @@ const YCACI18n = (() => {
     indexSquadTitle: "Core YC&AC Member Squad",
     indexMemberSquadEmpty: "No players are marked as YC&AC members or staff.",
     indexMemberTrendTitle: "YC&AC Member & Staff Participation",
+    indexMemberTrendLink: "Participation trend",
     indexMemberTrendNote: "Members and staff as a share of recorded players in each completed match, newest first. Based on current membership status.",
     indexMemberTrendCount: "{members} of {total} players",
     indexMemberTrendEmpty: "No completed matches have appearance records yet.",
@@ -539,6 +541,7 @@ const YCACI18n = (() => {
     coachLoading: "チームデータを読み込み中…", coachError: "データの読み込みに失敗しました。再読み込みしてください。",
     // profiles (Phase 6)
     navPlayers: "選手",
+    navCoreSquad: "主力メンバー",
     playersTitle: "選手一覧 | YC&AC Pulse",
     playersEyebrow: "トップチーム",
     playersHeading: "選手一覧",
@@ -797,6 +800,7 @@ const YCACI18n = (() => {
     indexSquadTitle: "YC&AC会員・スタッフの主力メンバー",
     indexMemberSquadEmpty: "YC&AC会員またはスタッフとして登録された選手はいません。",
     indexMemberTrendTitle: "YC&AC会員・スタッフの出場割合",
+    indexMemberTrendLink: "出場割合の推移",
     indexMemberTrendNote: "各試合の出場記録をもとに、現在YC&AC会員・スタッフの選手が占める割合を、新しい試合から順に表示します。",
     indexMemberTrendCount: "{total}人中{members}人",
     indexMemberTrendEmpty: "出場記録のある試合はまだありません。",
@@ -933,6 +937,7 @@ const YCACI18n = (() => {
     coachLoading: "正在加载球队数据…", coachError: "数据加载失败 — 请刷新重试。",
     // profiles (Phase 6)
     navPlayers: "球员",
+    navCoreSquad: "核心阵容",
     playersTitle: "球员 | YC&AC Pulse",
     playersEyebrow: "一线队",
     playersHeading: "球员名单",
@@ -1191,6 +1196,7 @@ const YCACI18n = (() => {
     indexSquadTitle: "YC&AC 会员和员工核心阵容",
     indexMemberSquadEmpty: "没有球员被标记为 YC&AC 会员或员工。",
     indexMemberTrendTitle: "YC&AC 会员和员工参赛占比",
+    indexMemberTrendLink: "参赛占比趋势",
     indexMemberTrendNote: "按比赛日期从新到旧显示。每场比例按已登记的出场球员和当前会员身份计算。",
     indexMemberTrendCount: "{total} 人中有 {members} 人",
     indexMemberTrendEmpty: "目前没有已登记出场球员的完赛记录。",
