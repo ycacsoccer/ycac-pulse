@@ -132,13 +132,22 @@ function renderMatchLists(fixtures, tmlMatches, friendlyMatches) {
 }
 
 function renderMemberParticipation(data) {
+  const { positionGroup, POSITION_ORDER } = YCACStats;
+  const positionOrder = (player) => POSITION_ORDER[positionGroup(player.primary_position)];
   const memberSquad = data.players.filter(YCACMatchPolicy.isMemberOrStaff)
-    .sort((a, b) => a.display_name.localeCompare(b.display_name));
+    .sort((a, b) => positionOrder(a) - positionOrder(b) || a.display_name.localeCompare(b.display_name));
   const memberIds = new Set(memberSquad.map((player) => player.id));
   document.querySelector("#squad-chips").innerHTML = memberSquad.map((player) => `
-    <a class="squad-chip" href="player.html?id=${encodeURIComponent(player.id)}">${photoCell(player)}
-      <span class="sc-name">${esc(player.display_name)}</span>
-      <small>${esc(t(player.is_ycac_staff === true ? "membershipStaff" : "membershipYes"))}</small>
+    <a class="core-player-card" href="player.html?id=${encodeURIComponent(player.id)}">
+      <span class="core-player-portrait">
+        ${player.shirt_number != null ? `<span class="core-player-number">#${esc(player.shirt_number)}</span>` : ""}
+        ${photoCell(player)}
+        ${player.primary_position ? `<span class="core-player-position">${esc(player.primary_position)}</span>` : ""}
+      </span>
+      <span class="core-player-details">
+        <strong>${esc(player.display_name)}</strong>
+        <small class="${player.is_ycac_staff === true ? "core-player-staff" : ""}">${esc(t(player.is_ycac_staff === true ? "membershipStaff" : "membershipYes"))}</small>
+      </span>
     </a>`).join("");
   document.querySelector("#member-squad-empty").hidden = memberSquad.length > 0;
 
@@ -153,15 +162,12 @@ function renderMemberParticipation(data) {
     const players = participantsByMatch.get(match.id);
     const members = [...players].filter((id) => memberIds.has(id)).length;
     const pct = YCACStats.percent(members, players.size);
-    return `<li class="member-trend-row">
-      <div class="member-trend-match">
-        <time datetime="${esc(match.date)}">${esc(formatDate(match.date))}</time>
-        <a href="match.html?id=${encodeURIComponent(match.id)}#settlement-panel">${matchName(match)}</a>
-      </div>
-      <div class="member-trend-data">
-        <span class="goal-track" aria-hidden="true"><span class="goal-fill" style="width:${pct}%"></span></span>
-        <strong>${pct}%</strong><small>${esc(t("indexMemberTrendCount", { members, total: players.size }))}</small>
-      </div>
+    const count = esc(t("indexMemberTrendCount", { members, total: players.size }));
+    const label = `${esc(formatDate(match.date))} · ${matchName(match)} · ${pct}% (${count})`;
+    return `<li class="member-trend-item">
+      <a class="member-trend-bar" href="match.html?id=${encodeURIComponent(match.id)}#settlement-panel" aria-label="${label}" title="${label}">
+        <span aria-hidden="true" style="height:${pct}%"></span>
+      </a>
     </li>`;
   }).join("");
   document.querySelector("#member-trend-empty").hidden = matches.length > 0;

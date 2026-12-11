@@ -121,11 +121,11 @@ const check = (ok, label, detail = "") => {
 
   check(el("fixtures").innerHTML.includes("fixture") || el("fixtures").innerHTML.includes("No data"), "fixtures render (or empty state)", `${(el("fixtures").innerHTML.match(/class="fixture"/g) || []).length} fixtures`);
   const memberSquad = await YCACData.select("players", "select=id&or=(is_ycac_member.eq.true,is_ycac_staff.eq.true)");
-  const memberChips = el("squad-chips").innerHTML;
-  const chipCount = (memberChips.match(/class="squad-chip"/g) || []).length;
-  check(chipCount === memberSquad.length && memberSquad.every(({ id }) => memberChips.includes(`player.html?id=${encodeURIComponent(id)}"`)),
-    "core squad contains every YC&AC member and staff player", `${chipCount}/${memberSquad.length} chips`);
-  check(el("member-participation-chart").innerHTML.includes("member-trend-row"), "member participation chart renders");
+  const memberCards = el("squad-chips").innerHTML;
+  const cardCount = (memberCards.match(/class="core-player-card"/g) || []).length;
+  check(cardCount === memberSquad.length && memberSquad.every(({ id }) => memberCards.includes(`player.html?id=${encodeURIComponent(id)}"`)),
+    "core squad contains every YC&AC member and staff player", `${cardCount}/${memberSquad.length} cards`);
+  check(el("member-participation-chart").innerHTML.includes("member-trend-bar"), "member participation chart renders");
   check(el("tml-results").innerHTML.includes("match-score"), "TML results render");
   // wave 23 — unified segmented band: the record now lives on #season-record
   // (the twin tml-/friendly- scorelines are gone) and every lens cell is set.

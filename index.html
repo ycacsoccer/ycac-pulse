@@ -92,12 +92,15 @@
       </section>
 
       <section id="core-member-squad" class="panel core-member-squad" aria-labelledby="core-member-squad-title">
-        <div class="section-heading">
-          <h2 id="core-member-squad-title" data-i18n="indexSquadTitle">Core YC&amp;AC Member Squad</h2>
-          <a class="quiet-button small" href="#member-participation" data-i18n="indexMemberTrendLink">Participation trend</a>
-        </div>
-        <div id="squad-chips" class="squad-chips"></div>
+        <div class="section-heading"><h2 id="core-member-squad-title" data-i18n="indexSquadTitle">Core YC&amp;AC Member Squad</h2></div>
+        <div id="squad-chips" class="core-roster"></div>
         <p id="member-squad-empty" class="empty" data-i18n="indexMemberSquadEmpty" hidden>No players are marked as YC&amp;AC members or staff.</p>
+        <section id="member-participation" class="core-participation" aria-labelledby="member-trend-title">
+          <h3 id="member-trend-title" data-i18n="indexMemberTrendTitle">YC&amp;AC Member &amp; Staff Participation</h3>
+          <p id="member-trend-note" class="visually-hidden" data-i18n="indexMemberTrendNote">Members and staff as a share of recorded players in each completed match, newest first. Based on current membership status.</p>
+          <ol id="member-participation-chart" class="member-trend-chart" role="list" aria-describedby="member-trend-note"></ol>
+          <p id="member-trend-empty" class="empty" data-i18n="indexMemberTrendEmpty" hidden>No completed matches have appearance records yet.</p>
+        </section>
       </section>
 
       <section id="season" class="statband" aria-label="Season record">
@@ -213,13 +216,6 @@
           <div class="section-heading"><div><p class="eyebrow" data-i18n="playersEyebrow">First team squad</p><h2 data-i18n="ageDistribution">Age distribution</h2></div><a class="quiet-button small" href="players.html" data-i18n="navPlayers">Players</a></div>
           <p class="chart-note age-note" data-i18n="ageDistributionNote">Broad age groups across the active squad.</p>
           <div id="age-distribution" class="age-distribution"></div>
-        </section>
-
-        <section id="member-participation" class="panel b-member-trend" aria-labelledby="member-trend-title">
-          <div class="section-heading"><h2 id="member-trend-title" data-i18n="indexMemberTrendTitle">YC&amp;AC Member &amp; Staff Participation</h2></div>
-          <p class="chart-note" data-i18n="indexMemberTrendNote">Members and staff as a share of recorded players in each completed match, newest first. Based on current membership status.</p>
-          <ol id="member-participation-chart" class="member-trend-chart"></ol>
-          <p id="member-trend-empty" class="empty" data-i18n="indexMemberTrendEmpty" hidden>No completed matches have appearance records yet.</p>
         </section>
 
         <section id="squad-status" class="panel status-panel b-status" hidden>

@@ -44,8 +44,8 @@ test("index renders live data with charts, KPIs and no attendance surface", asyn
   await expect(page.locator("#perf-tml-trend svg.trend-svg").first()).toBeVisible();
   await expect(page.locator("#perf-tml-kpi .kpi")).toHaveCount(3); // wave 21: attendance tile gone
   await expect(page.locator(".attendance-panel, #attendance-search")).toHaveCount(0);
-  await expect(page.locator("#squad-chips .squad-chip")).not.toHaveCount(0);
-  await expect(page.locator("#member-participation-chart .member-trend-row").first()).toContainText(/\d+%/);
+  await expect(page.locator("#core-member-squad .core-player-card")).not.toHaveCount(0);
+  await expect(page.locator("#core-member-squad .member-trend-bar").first()).toHaveAccessibleName(/\d+%/);
   await expect(page.locator("#tml-results a.match").first()).toBeVisible();
   expect(errors).toEqual([]);
 });

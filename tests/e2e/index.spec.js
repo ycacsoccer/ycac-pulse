@@ -154,19 +154,21 @@ test("the core member squad and newest-first participation chart include staff a
   await page.getByRole("link", { name: "Core Squad", exact: true }).click();
   await expect(page).toHaveURL(/#core-member-squad$/);
   await expect(squad.getByRole("heading", { name: "Core YC&AC Member Squad" })).toBeVisible();
-  const chips = page.locator("#squad-chips .squad-chip");
-  await expect(chips.locator(".sc-name")).toHaveText(memberSquadNames);
-  await expect(chips.locator("small")).toHaveText(["YC&AC member", "YC&AC Staff", "YC&AC member"]);
-  await squad.getByRole("link", { name: "Participation trend" }).click();
-  await expect(page).toHaveURL(/#member-participation$/);
-  const trend = page.locator("#member-participation-chart .member-trend-row");
+  const cards = squad.locator(".core-player-card");
+  await expect(cards.locator("strong")).toHaveText(memberSquadNames);
+  await expect(cards.locator("small")).toHaveText(["YC&AC member", "YC&AC Staff", "YC&AC member"]);
+  await expect(cards.first().locator(".core-player-number")).toHaveText("#1");
+  await expect(cards.locator(".core-player-position")).toHaveText(["GK", "LW", "RW"]);
+  const trend = squad.locator("#member-participation-chart .member-trend-bar");
   await expect(trend).toHaveCount(expected.finals);
-  await expect(trend.nth(0)).toContainText("Comets SC");
-  await expect(trend.nth(0)).toContainText("50%");
-  await expect(trend.nth(0)).toContainText("2 of 4 players");
-  await expect(trend.nth(1)).toContainText("Nomads");
-  await expect(trend.nth(1)).toContainText("67%");
-  await expect(trend.last()).toContainText("Blades XI");
+  await expect(trend.first()).toHaveAccessibleName(/Comets SC.*50%.*2 of 4 players/);
+  await expect(trend.first()).toHaveText("");
+  await expect(trend.nth(1)).toHaveAccessibleName(/Nomads.*67%/);
+  await expect(trend.nth(1).locator("span")).toHaveAttribute("style", "height:67%");
+  await expect(trend.last()).toHaveAccessibleName(/Blades XI/);
+  const [firstBar, secondBar] = await Promise.all([trend.first().boundingBox(), trend.nth(1).boundingBox()]);
+  expect(secondBar.y).toBe(firstBar.y);
+  expect(secondBar.x).toBeGreaterThan(firstBar.x);
   await expect(page.locator("#squad-status")).toBeVisible();
   await expect(page.locator("#injury-list .injury-card")).toHaveCount(expected.injuryCards);
 });
@@ -180,7 +182,7 @@ test("wave 28: public age distribution shows every band with counts and percenta
 });
 
 test("requests only the public tables, from the project host, and logs no errors", async ({ page }) => {
-  await expect(page.locator("#squad-chips .squad-chip")).toHaveCount(memberSquadNames.length);
+  await expect(page.locator("#squad-chips .core-player-card")).toHaveCount(memberSquadNames.length);
   expect(publicOnly(api)).toBe(true);
   expect(api.denied).toEqual([]);
   expect(errors).toEqual([]);
@@ -209,7 +211,7 @@ test("language switch re-renders the page in Japanese and survives a reload", as
 for (const width of [320, 390, 1440]) {
   test(`no horizontal overflow at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
-    await expect(page.locator("#squad-chips .squad-chip")).toHaveCount(memberSquadNames.length);
+    await expect(page.locator("#squad-chips .core-player-card")).toHaveCount(memberSquadNames.length);
     expect(await fitsViewport(page)).toBe(true);
   });
 }
