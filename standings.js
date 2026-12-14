@@ -9,18 +9,18 @@
 (() => {
   const standings = {
     competition: "TML Division 3",
-    updated: "2026-12-11",
+    updated: "2026-12-14",
     rows: [
       { team: "BFC Tokyo", p: 9, w: 8, d: 1, l: 0, gf: 38, ga: 14, pts: 25 },
-      { team: "Corinthians Harbour FC", p: 9, w: 5, d: 2, l: 2, gf: 34, ga: 25, pts: 17 },
+      { team: "Corinthians Harbour FC", p: 10, w: 6, d: 2, l: 2, gf: 36, ga: 25, pts: 20 },
       { team: "Inter Tokyo FC", p: 10, w: 4, d: 3, l: 3, gf: 33, ga: 23, pts: 15 },
+      { team: "Votty SC", p: 9, w: 4, d: 2, l: 3, gf: 16, ga: 17, pts: 14 },
       { team: "Kilimanjaro FC", p: 7, w: 4, d: 1, l: 2, gf: 21, ga: 22, pts: 13 },
-      { team: "YC&AC Pulse", p: 9, w: 3, d: 2, l: 4, gf: 25, ga: 20, pts: 11, us: true },
-      { team: "Votty SC", p: 8, w: 3, d: 2, l: 3, gf: 13, ga: 15, pts: 11 },
-      { team: "F. Lions FC", p: 9, w: 3, d: 1, l: 5, gf: 29, ga: 27, pts: 10 },
+      { team: "YC&AC Pulse", p: 10, w: 3, d: 2, l: 5, gf: 27, ga: 23, pts: 11, us: true },
+      { team: "F. Lions FC", p: 11, w: 3, d: 1, l: 7, gf: 29, ga: 30, pts: 10 },
       { team: "Jetro FC", p: 8, w: 3, d: 1, l: 4, gf: 12, ga: 15, pts: 10 },
+      { team: "Albion Old Boys FC", p: 10, w: 2, d: 0, l: 8, gf: 9, ga: 49, pts: 6 },
       { team: "Saitama JETS FC", p: 6, w: 1, d: 1, l: 4, gf: 15, ga: 18, pts: 4 },
-      { team: "Albion Old Boys FC", p: 9, w: 1, d: 0, l: 8, gf: 8, ga: 49, pts: 3 },
     ],
     topScorers: [
       { name: "Kalifa Diabate", club: "Kilimanjaro FC", goals: 8 },
