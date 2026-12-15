@@ -119,7 +119,7 @@ async function main() {
     "cain_ginnane,hiramatsu,hitoshi,jude,masashi,murayama_chihiro,ryoga,shinya,tsukahara_kouta,umit,urabe");
   check("13 Dec substitutes who played", vottyApps.filter((row) => row.role === "sub").map((row) => row.player_id).sort().join(","), "chevy,mo");
   const bandFixtures = [
-    ["b-event-eed79b8cbdbb62bf06d7", "2026-12-19|Year-End In-House 7v7|19:00"],
+    ["b-event-eed79b8cbdbb62bf06d7", "2026-12-19|YC&AC Pulse 2026 All-Star Blue vs Red Derby 2026 11v11|19:00"],
     ["b-event-920e92fb6f9141f9f92f", "2026-12-26|Training Match (9v9 or 11v11)|16:00"],
     ["b-event-4546f407043e04c5b2b1", "2027-01-11|YC&AC Soccer 7s – O30 Spring Series 2027|09:30"],
   ];

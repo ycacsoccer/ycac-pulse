@@ -31,7 +31,7 @@ function bandFixture(title) {
   if (competition === norm(FRIENDLY) || (parts && /\b(?:training|friendly) match\b/i.test(parts[1]))) {
     return { competition: FRIENDLY, opponent: parts[2], kind };
   }
-  if (!/\b(?:training match|friendly match|in[- ]house.*\d+v\d+|(?:soccer|football).*?(?:\d+s|tournament))\b/i.test(heading)) return null;
+  if (!/\b(?:training match|friendly match|in[- ]house.*\d+v\d+|all[- ]star.*\bderby\b.*\d+v\d+|(?:soccer|football).*?(?:\d+s|tournament))\b/i.test(heading)) return null;
   return { competition: FRIENDLY, opponent: heading.replace(/^YC&AC(?: Pulse)?\s+(?=Training Match|Friendly Match)/i, ""), kind, standalone: true };
 }
 

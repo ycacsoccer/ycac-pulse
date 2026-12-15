@@ -48,6 +48,16 @@ test("import prefers the actual kickoff to the BAND meetup time", () => {
   assert.equal(kickoffOf("", "Saturday, Dec 26, 2026 3:30 PM"), "15:30");
 });
 
+test("a renamed All-Star derby still matches its original BAND fixture", () => {
+  const title = "YC&AC Pulse 2026 All-Star Blue vs Red Derby 2026 11v11";
+  const [derby] = calendarGroups([{ date: "2026-12-19", title, id: "4/102232383/1036792225/19700101" }]);
+  assert.equal(derby.opponent, title);
+  assert.equal(derby.standalone, true);
+  assert.equal(eventKind(title, derby), "standard");
+  const original = { id: "b-event-eed79b8cbdbb62bf06d7", date: derby.date, competition: derby.competition, opponent: "Year-End In-House 7v7" };
+  assert.equal(existingFixture([original], derby), original);
+});
+
 const players = [
   { id: "keeper", display_name: "Keeper" },
   { id: "forward", display_name: "Forward" },
