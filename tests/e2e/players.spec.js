@@ -104,6 +104,30 @@ test("search narrows the grid, empty state when nothing matches", async ({ page 
   await expect(page.locator(".player-card")).toHaveCount(expected.gridCards);
 });
 
+test("visitors can filter by verified BAND status and see the category on a profile", async ({ page }) => {
+  const ada = api.store.players.find((player) => player.id === "p-ada");
+  const chris = api.store.players.find((player) => player.id === "p-chr");
+  const evan = api.store.players.find((player) => player.id === "p-evn");
+  Object.assign(ada, { is_pulse_band_member: true, is_external_helper: true, is_ycac_member: false });
+  Object.assign(chris, { is_pulse_band_member: false, is_ycac_member: true });
+  evan.is_pulse_band_member = null;
+  await page.reload();
+  const filter = page.getByLabel("Player category");
+  const cards = page.locator(".player-card");
+  await expect(cards.filter({ hasText: "Evan Cole" }).locator(".player-category-badge")).toHaveText("BAND status unverified");
+  await filter.selectOption("true");
+  await expect(cards.locator(".pc-name")).toHaveText(["Ada Sato"]);
+  await expect(cards.locator(".player-category-badge")).toHaveText("Pulse Team Player");
+  await expect(cards.first()).not.toContainText("External Helper");
+  await filter.selectOption("false");
+  await expect(cards.locator(".pc-name")).toHaveText(["Chris Ito"]);
+  await expect(cards.locator(".player-category-badge")).toHaveText("External Player");
+  await expect(cards.locator(".membership-badge")).toHaveText("YC&AC member");
+  await cards.first().click();
+  await expect(page.locator("#profile-category-badge")).toHaveText("External Player");
+  await expect(page.locator("#category-status")).toBeHidden();
+});
+
 test("a card links through to the profile", async ({ page }) => {
   await page.locator('.player-card:has-text("Ada Sato")').click();
   await expect(page).toHaveURL(/player\.html\?id=p-ada/);

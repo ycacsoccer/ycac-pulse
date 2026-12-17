@@ -11,8 +11,8 @@
   // posEdit: coach position editor draft (wave 20) — posMode picks what a tap
   // means (set BEST vs toggle CAN-PLAY); posStatus is an i18n key or "".
   const AGE_BANDS = window.YCACAgeBands ? YCACAgeBands.ORDER : ["17-20", "20s", "30s", "40s", "50s"];
-  const PLAYER_FLAGS = { membership: "is_ycac_member", student: "is_student", helper: "is_external_helper" };
-  const FLAG_VALUES = { membership: ["", "true", "false", "staff"], student: ["", "true", "false"], helper: ["true", "false"] };
+  const PLAYER_FLAGS = { category: "is_pulse_band_member", membership: "is_ycac_member", student: "is_student", helper: "is_external_helper" };
+  const FLAG_VALUES = { category: ["", "true", "false"], membership: ["", "true", "false", "staff"], student: ["", "true", "false"], helper: ["true", "false"] };
   const state = { admin: false, player: null, players: [], matches: [], appearances: [], goals: [], entry: null, injury: null,
     flags: {},
     injuryLoad: "loading", injuryEdit: false, injuryDraft: null, injuryStatus: "", injuryBusy: false, injuryBlocked: false,
@@ -113,9 +113,10 @@
     $("profile-hero").innerHTML = `
       ${photo}
       <div class="profile-id">
-        <p class="eyebrow">${esc(t("playersEyebrow"))}</p>
+        <p class="eyebrow">${esc(t("playerProfileEyebrow"))}</p>
         <h1>${esc(player.display_name)}</h1>
         ${sub ? `<p class="profile-sub">${sub}</p>` : ""}
+        <span id="profile-category-badge" class="player-category-badge profile-member-badge" hidden></span>
         <span id="profile-member-badge" class="membership-badge profile-member-badge" hidden></span>
         <span id="profile-student-badge" class="membership-badge profile-member-badge" hidden></span>
         <span id="profile-helper-badge" class="membership-badge profile-member-badge" hidden></span>
@@ -162,6 +163,12 @@
   function renderFlagBadge(name) {
     const badge = $(`profile-${name === "membership" ? "member" : name}-badge`);
     const value = flagValue(state.player, name);
+    if (name === "category") {
+      badge.hidden = !validFlag(state.player, name);
+      badge.dataset.bandStatus = value || "unknown";
+      badge.textContent = t(value === "" ? "categoryUnknown" : value === "true" ? "categoryYes" : "categoryNo");
+      return;
+    }
     badge.hidden = value !== "true" && value !== "staff";
     badge.textContent = t(value === "staff" ? "membershipStaff" : `${name}Yes`);
   }
@@ -184,7 +191,8 @@
     const option = (value, label) => `<option value="${value}"${flag.draft === value ? " selected" : ""}>${esc(t(label))}</option>`;
     target.innerHTML = `${note}<form id="${name}-form" class="membership-form">
       <label class="field"><span>${esc(t(`${name}Label`))}</span><select id="${name}-select" name="${name}"${disabled}>
-        ${FLAG_VALUES[name].includes("") ? option("", "membershipUnknown") : ""}${option("true", `${name}Yes`)}${option("false", `${name}No`)}
+        ${FLAG_VALUES[name].includes("") ? option("", name === "category" ? "categoryUnknown" : "membershipUnknown") : ""}
+        ${option("true", `${name}Yes`)}${option("false", `${name}No`)}
         ${staffAvailable ? option("staff", "membershipStaff") : ""}
       </select></label>
       <div class="membership-actions">

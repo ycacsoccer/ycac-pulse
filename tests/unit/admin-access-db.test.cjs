@@ -29,15 +29,16 @@ test("only the verified administrator can access private rows or write through t
     insert into auth.users values ('${adminId}', 'ycacsoccer@gmail.com', now()),
       ('${otherId}', 'other@example.test', now());
   `);
+  const retryMigrations = new Set(["0010_public_read_models.sql", "0011_admin_writes.sql", "0012_player_band_membership.sql"]);
   for (const file of fs.readdirSync(migrations).filter((name) => name.endsWith(".sql")).sort()) {
-    await db.exec(fs.readFileSync(path.join(migrations, file), "utf8"));
-  }
-  for (const file of ["0010_public_read_models.sql", "0011_admin_writes.sql"]) {
-    await db.exec(fs.readFileSync(path.join(migrations, file), "utf8"));
+    const sql = fs.readFileSync(path.join(migrations, file), "utf8");
+    await db.exec(sql);
+    if (retryMigrations.has(file)) await db.exec(sql);
   }
   await db.exec(`
     insert into public.coach_roster(email, user_id) values ('other@example.test', '${otherId}');
-    insert into public.players(id, display_name, is_student, is_external_helper) values ('test', 'Test Player', true, true);
+    insert into public.players(id, display_name, is_student, is_external_helper, is_pulse_band_member)
+      values ('test', 'Test Player', true, true, true);
     insert into public.players(id, display_name)
       select 'test-' || n, 'Test Player ' || n from generate_series(1, 10) as n;
     insert into public.matches(id,date,competition,opponent,ycac_goals,opponent_goals)
@@ -67,6 +68,8 @@ test("only the verified administrator can access private rows or write through t
   for (const [role, id] of [["anon"], ["authenticated", otherId]]) {
     await setRole(role, id);
     const [player] = await rows("select * from public.public_players where id = 'test'");
+    assert.equal(player.is_pulse_band_member, true);
+    assert.equal((await rows("select is_pulse_band_member from public.public_players where id = 'test-1'"))[0].is_pulse_band_member, null);
     assert.equal(player.is_student, undefined);
     assert.equal(player.is_external_helper, undefined);
     const [fixture] = await rows("select * from public.public_matches where id = 'fixture'");
@@ -76,7 +79,7 @@ test("only the verified administrator can access private rows or write through t
     assert.equal((await rows("select public.confirmed_signup_count('past') as count"))[0].count, null);
     assert.equal((await rows("select public.confirmed_signup_count('played') as count"))[0].count, null);
     assert.equal((await rows("select * from storage.objects")).length, 1);
-    await assert.rejects(db.exec("update public.public_players set display_name = 'wrong'"), { code: "42501" });
+    await assert.rejects(db.exec("update public.public_players set is_pulse_band_member = false"), { code: "42501" });
     assert.deepEqual(await rows("select match_id from public.appearances"), [{ match_id: "played" }]);
     assert.deepEqual(await rows("select match_id from public.goals"), [{ match_id: "played" }]);
     await assert.rejects(db.exec(save), { code: "42501" });
@@ -92,6 +95,7 @@ test("only the verified administrator can access private rows or write through t
       assert.deepEqual(await rows("select is_student from public.players"), []);
       assert.deepEqual(await rows("select standard_signup_url from public.matches"), []);
       assert.deepEqual(await rows("select * from public.team_bookings"), []);
+      assert.deepEqual(await rows("update public.players set is_pulse_band_member = false where id = 'test' returning id"), []);
       assert.equal((await rows("update public.matches set opponent_goals = 4 returning id")).length, 0);
       await assert.rejects(db.exec("insert into public.team_bookings(match_id,player_id) values ('played','test')"), { code: "42501" });
     }
@@ -102,6 +106,7 @@ test("only the verified administrator can access private rows or write through t
   assert.equal((await rows(save))[0].save_match_squad_draft, "draft");
   assert.equal((await rows("select saved_by from public.saved_squads"))[0].saved_by, "ycacsoccer@gmail.com");
   await db.exec(`
+    update public.players set is_pulse_band_member = false where id = 'test';
     update public.matches set opponent_goals = 2 where id = 'played';
     select public.save_match_squad_draft('played', null, 'matchday', '4231',
       (select jsonb_agg(jsonb_build_object('player_id', id, 'selection_type', 'starter', 'slot_order', n))
@@ -112,5 +117,6 @@ test("only the verified administrator can access private rows or write through t
   await assert.rejects(db.exec("select public.confirm_match_squad('played', 'matchday')"), /squad_locked/);
   await db.exec("insert into storage.objects values ('admin.jpg','player-photos')");
   await setRole("anon");
+  assert.equal((await rows("select is_pulse_band_member from public.public_players where id = 'test'"))[0].is_pulse_band_member, false);
   assert.equal((await rows("select count(*)::int as count from public.appearances where match_id = 'played'"))[0].count, 11);
 });

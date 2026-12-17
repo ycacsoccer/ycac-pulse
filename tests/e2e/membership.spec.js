@@ -84,6 +84,26 @@ test("a stale membership selection cannot overwrite another editor", async ({ pa
   await other.close();
 });
 
+test("the admin can update a player's BAND category without changing club membership or helper status", async ({ page }) => {
+  const api = await mockSupabase(page, { mutablePlayers: true });
+  const player = api.store.players.find((row) => row.id === "p-chr");
+  Object.assign(player, { is_pulse_band_member: null, is_ycac_member: true, is_external_helper: true });
+  await page.goto("/player.html?id=p-chr");
+  const category = page.locator("#category-status");
+  const select = category.getByLabel("Player category");
+  const badge = page.locator("#profile-category-badge");
+  await expect(badge).toHaveText("BAND status unverified");
+  await select.selectOption("false");
+  await category.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(badge).toHaveText("External Player");
+  await page.reload();
+  await expect(select).toHaveValue("false");
+  await select.selectOption("true");
+  await category.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(badge).toHaveText("Pulse Team Player");
+  expect(player).toMatchObject({ is_pulse_band_member: true, is_ycac_member: true, is_external_helper: true });
+});
+
 test("an uncertain write and a failed reload retain the selection without claiming success", async ({ page }) => {
   const api = await mockSupabase(page, { mutablePlayers: true });
   await page.route("**/rest/v1/players?**", (route) => route.request().method() === "PATCH"

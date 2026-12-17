@@ -20,13 +20,23 @@
 
     <main class="players-main">
       <section class="coach-hero players-hero">
-        <p class="eyebrow" data-i18n="playersEyebrow">First team squad</p>
+        <p class="eyebrow" data-i18n="playersDirectoryEyebrow">Player directory</p>
         <h1 data-i18n="playersHeading">Players</h1>
-        <p class="coach-intro" data-i18n="playersIntro">Every member of the squad, grouped by position — filter or search, tap a player for the full profile.</p>
+        <p class="coach-intro" data-i18n="playersIntro">Browse Pulse Team Players and External Players by position, or select a player to see their full profile.</p>
       </section>
 
       <section class="panel players-toolbar">
         <label class="player-search"><span class="visually-hidden" data-i18n="searchPlayer">Search player</span><input id="players-search" type="search" data-i18n-placeholder="searchPlayer" placeholder="Search player" /></label>
+        <div class="filter-row">
+          <label class="filter-label" for="band-filter" data-i18n="categoryLabel">Player category</label>
+          <select id="band-filter" class="filter-select" aria-describedby="band-player-note">
+            <option value="" data-i18n="filterAll">All</option>
+            <option value="true" data-i18n="categoryYes">Pulse Team Player</option>
+            <option value="false" data-i18n="categoryNo">External Player</option>
+            <option value="unknown" data-i18n="categoryUnknown">BAND status unverified</option>
+          </select>
+          <p id="band-player-note" class="filter-note" data-i18n="categoryNote">Pulse Team Players are registered in the YC&amp;AC Pulse BAND group. External Players are not.</p>
+        </div>
         <div class="filter-row" role="group" aria-label="Position filter">
           <span class="filter-label" data-i18n="position">Position</span>
           <div id="position-filters" class="filter-chips"></div>

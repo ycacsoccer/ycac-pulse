@@ -178,7 +178,11 @@ main { max-width: 1240px; margin: 0 auto; padding: 0 1.25rem 4rem; }.hero { disp
 .pc-meta { grid-area: meta; align-self: start; color: var(--muted); font-size: .7rem; font-weight: 700; }
 .pc-stats { color: var(--muted); font-size: .66rem; }
 .player-card .tier-badge { font-size: .62rem; padding: .25rem .5rem; }
-.membership-badge { display: inline-flex; align-items: center; padding: .24rem .55rem; color: var(--navy-deep); background: var(--gold-pale); border: 1px solid var(--gold); border-radius: 999px; font-size: .64rem; font-weight: 800; }
+.membership-badge, .player-category-badge { display: inline-flex; align-items: center; padding: .24rem .55rem; border: 1px solid; border-radius: 999px; font-size: .64rem; font-weight: 800; }
+.membership-badge { color: var(--navy-deep); background: var(--gold-pale); border-color: var(--gold); }
+.player-category-badge { color: var(--navy); background: var(--mist); border-color: #b3c1cf; }
+.player-category-badge[data-band-status="true"] { color: #fff; background: var(--navy); border-color: var(--navy); }
+.player-category-badge[data-band-status="unknown"] { color: #475569; border-style: dashed; }
 .profile-member-badge { margin-top: .6rem; }
 .players-main .empty, .players-main .loading, .player-main .empty, .player-main .loading, .profile-hero .loading { color: var(--muted); font-size: .8rem; }
 .profile-hero { margin: 0 -1.25rem; padding: clamp(2rem, 5vw, 3.2rem) clamp(1.5rem, 5vw, 4rem); color: white; background: radial-gradient(circle at 12% 20%, #285993 0, transparent 32%), linear-gradient(135deg, var(--navy-deep), var(--navy)); }

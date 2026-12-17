@@ -1,13 +1,13 @@
 /* YC&AC Pulse — player grid (Phase 6, requirement 5).
-   Public page: player CARDS (wave 17) — photo, shirt/position, tier + injury
-   badge, TML/Friendly apps + appearance rate + goals + assists — filtered by
-   position group / tier / club membership / student status / name.
+   Player cards with profile badges, appearances, goals and assists. Filter by
+   player category, position, participation, club membership or name.
    Tiers come from stats.js (TML-first rules); no session needed. */
 (() => {
   const t = (key, vars) => (window.YCACI18n ? YCACI18n.t(key, vars) : key);
   const $ = (id) => document.getElementById(id);
   const TIER_EMOJI = { core: "🟢", rotation: "🔵", depth: "🟡", inactive: "⚪" };
   const TIER_KEYS = { core: "tierCore", rotation: "tierRotation", depth: "tierDepth", inactive: "tierInactive" };
+  const CATEGORY_KEYS = { true: "categoryYes", false: "categoryNo", unknown: "categoryUnknown" };
   const POSITION_FILTERS = ["ALL", "GK", "DF", "MF", "AT"];
   // Grid sections, in formation order — the list is broken down by position.
   const POSITION_SECTIONS = [["GK", "playersGk"], ["DF", "playersDf"], ["MF", "playersMf"], ["AT", "playersAt"], ["Other", "playersOther"]];
@@ -26,12 +26,14 @@
   }
 
   function visible() {
+    const band = $("band-filter").value;
     const membership = $("membership-filter").value;
     const student = $("student-filter").value;
     const externalHelper = $("external-helper-filter").value;
     return state.entries.filter((entry) =>
       (state.position === "ALL" || entry.position_group === state.position)
       && (state.tier === "ALL" || entry.tier === state.tier)
+      && (!band || band === String(entry.is_pulse_band_member ?? "unknown"))
       && (membership !== "members" || entry.is_ycac_member === true)
       && (membership !== "staff" || entry.is_ycac_staff === true)
       && (!student || student === String(entry.is_student ?? "unknown"))
@@ -63,6 +65,7 @@
     // (+ injury); wave 21 dropped appearance-% cells; wave 26 splits the totals
     // into two rows so the league record reads first, friendly underneath.
     const card = (entry) => {
+      const category = String(entry.is_pulse_band_member ?? "unknown");
       const line = (comp, total) => {
         const pct = comp.appearance_pct == null ? "–" : `${comp.appearance_pct}%`;
         const spoken = `${comp.played}/${total} ${t("statApps")}; ${pct} ${t("statAppearanceRate")}; ${comp.goals} ${t("statGoals")}; ${comp.assists} ${t("statAssists")}`;
@@ -73,6 +76,8 @@
         <strong class="pc-name">${esc(entry.display_name)}</strong>
         <span class="pc-meta">${entry.shirt_number != null ? `#${entry.shirt_number} · ` : ""}${esc(entry.primary_position || "")}</span>
         <span class="pc-badges">
+          ${entry.is_pulse_band_member !== undefined
+            ? `<span class="player-category-badge" data-band-status="${category}">${esc(t(CATEGORY_KEYS[category]))}</span>` : ""}
           <span class="tier-badge chip-${entry.tier}">${TIER_EMOJI[entry.tier]} ${esc(t(TIER_KEYS[entry.tier]))}</span>
           ${entry.is_ycac_staff === true || entry.is_ycac_member === true
             ? `<span class="membership-badge">${esc(t(entry.is_ycac_staff === true ? "membershipStaff" : "membershipYes"))}</span>` : ""}
@@ -108,7 +113,7 @@
     const admin = await window.YCACAuth?.isCoach();
     $("student-filter-row").hidden = !admin;
     $("external-helper-filter-row").hidden = !admin;
-    for (const filter of ["membership-filter", "student-filter", "external-helper-filter"]) {
+    for (const filter of ["band-filter", "membership-filter", "student-filter", "external-helper-filter"]) {
       $(filter).addEventListener("change", () => { if (state.season) renderGrid(); });
     }
     $("players-search").addEventListener("input", (event) => {

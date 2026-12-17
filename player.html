@@ -24,8 +24,13 @@
         <input id="photo-input" type="file" accept="image/*" hidden />
       </section>
 
+      <section id="category-status" class="panel accent-navy" aria-labelledby="profile-category-title" hidden>
+        <div class="section-heading"><h2 id="profile-category-title" data-i18n="categoryLabel">Player category</h2></div>
+        <div id="profile-category-editor"><p class="loading" data-i18n="coachLoading">Loading team data…</p></div>
+      </section>
+
       <section id="membership-status" class="panel accent-navy" aria-labelledby="profile-membership-title" hidden>
-        <div class="section-heading"><div><p class="eyebrow" data-i18n="playersEyebrow">First team squad</p><h2 id="profile-membership-title" data-i18n="membershipTitle">YC&AC membership</h2></div></div>
+        <div class="section-heading"><div><p class="eyebrow" data-i18n="playerProfileEyebrow">Player profile</p><h2 id="profile-membership-title" data-i18n="membershipTitle">YC&AC membership</h2></div></div>
         <div id="profile-membership-editor"><p class="loading" data-i18n="coachLoading">Loading team data…</p></div>
       </section>
 
@@ -45,7 +50,7 @@
       </section>
 
       <section id="profile-bio" class="panel" hidden>
-        <div class="section-heading"><div><p class="eyebrow" data-i18n="playersEyebrow">First team squad</p><h2 data-i18n="infoBio">About</h2></div></div>
+        <div class="section-heading"><div><p class="eyebrow" data-i18n="playerProfileEyebrow">Player profile</p><h2 data-i18n="infoBio">About</h2></div></div>
         <p id="profile-bio-text" class="profile-bio-text"></p>
       </section>
 
