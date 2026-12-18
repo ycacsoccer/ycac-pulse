@@ -1,9 +1,9 @@
 /* Verifies stats.js against the data in Supabase — the engine's regression
    snapshot (Phase 12 rewired this off gviz; the whole suite now reads one
-   source of truth). The 15 Dec 2026 snapshot includes the confirmed 15 Nov
+   source of truth). The 18 Dec 2026 snapshot includes the confirmed 15 Nov
    Jetro squad, the 21 Nov Albion and 6 Dec BFC Tokyo results, scorers and
    confirmed squads, the 13 Dec Votty result and confirmed lineup, and the
-   seven profiles added for the December derby.
+   nine profiles added for the December derby.
    The baseline excludes the confirmed 31 Oct squad's
    appearances so those can be checked separately. Other live data changes
    still require a deliberate snapshot update.
@@ -28,8 +28,8 @@ async function grab(table, query = "select=*") {
 }
 
 const EXPECTED = {
-  rows: { players: 55, matches: 20, appearances: 238, goals: 55 },
-  counts: { all: 17, tml: 10, friendly: 7, players: 55, used: 42 },
+  rows: { players: 57, matches: 20, appearances: 238, goals: 55 },
+  counts: { all: 17, tml: 10, friendly: 7, players: 57, used: 42 },
   players: {
     rick: { tml: "8/10", friendly: "7/7", all: "15/17", tier: "core", reliability: 88 },
     urabe: { tml: "9/10", friendly: "7/7", all: "16/17", tier: "core" },
@@ -185,7 +185,7 @@ async function main() {
   console.log(`  ${missingPhotos} players with no photo yet (coach uploads from the profile page)`);
   console.log(`  ${appearances.filter((app) => !app.minutes).length}/${appearances.length} appearances missing minutes`);
 
-  console.log(`\n${failed ? `${failed} CHECK(S) FAILED — data may have changed since the 15 Dec 2026 snapshot (bump EXPECTED deliberately)` : "All checks passed."}`);
+  console.log(`\n${failed ? `${failed} CHECK(S) FAILED — data may have changed since the 18 Dec 2026 snapshot (bump EXPECTED deliberately)` : "All checks passed."}`);
   process.exit(failed ? 1 : 0);
 }
 
