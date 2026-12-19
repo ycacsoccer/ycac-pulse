@@ -197,7 +197,7 @@ main { max-width: 1240px; margin: 0 auto; padding: 0 1.25rem 4rem; }.hero { disp
 .profile-facts { display: flex; flex-wrap: wrap; gap: .55rem; margin-top: 1.15rem; }
 .profile-facts > span { display: grid; gap: .15rem; padding: .5rem .8rem; background: rgba(255,255,255,.07); border-left: 2px solid var(--gold); font-size: .8rem; font-weight: 700; }
 .profile-facts small { color: #9db4d4; font-size: .55rem; font-weight: 700; letter-spacing: .11em; text-transform: uppercase; }
-.age-17-20 { --age-color: #0e6075; --age-bg: #d9f3f8; }
+.age-16-20, .age-17-20 { --age-color: #0e6075; --age-bg: #d9f3f8; }
 .age-20s { --age-color: #1e6b43; --age-bg: #dff3e7; }
 .age-30s { --age-color: #265a96; --age-bg: #e2ecf8; }
 .age-40s { --age-color: #8a5d13; --age-bg: #f7edcf; }

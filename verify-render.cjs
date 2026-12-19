@@ -109,7 +109,7 @@ const check = (ok, label, detail = "") => {
   const ageDistribution = el("age-distribution").innerHTML;
   const ageRows = (ageDistribution.match(/class="age-row /g) || []).length;
   const ageTotal = [...ageDistribution.matchAll(/<strong>(\d+)<\/strong>/g)].reduce((sum, match) => sum + Number(match[1]), 0);
-  check(ageRows === 5, "age distribution renders all five bands", `${ageRows} bands`);
+  check(ageRows === YCACAgeBands.ORDER.length, "age distribution renders all supported bands", `${ageRows} bands`);
   check(ageTotal === agedPlayers, "age distribution covers every active player with a known age band", `${ageTotal}/${agedPlayers} players`);
 
   check(el("fixtures").innerHTML.includes("fixture") || el("fixtures").innerHTML.includes("No data"), "fixtures render (or empty state)", `${(el("fixtures").innerHTML.match(/class="fixture"/g) || []).length} fixtures`);

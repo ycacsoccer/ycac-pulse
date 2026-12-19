@@ -10,7 +10,7 @@
   const id = new URLSearchParams(location.search).get("id") || "";
   // posEdit: coach position editor draft (wave 20) — posMode picks what a tap
   // means (set BEST vs toggle CAN-PLAY); posStatus is an i18n key or "".
-  const AGE_BANDS = window.YCACAgeBands ? YCACAgeBands.ORDER : ["17-20", "20s", "30s", "40s", "50s"];
+  const AGE_BANDS = YCACAgeBands.ORDER;
   const PLAYER_FLAGS = { category: "is_pulse_band_member", membership: "is_ycac_member", student: "is_student", helper: "is_external_helper" };
   const FLAG_VALUES = { category: ["", "true", "false"], membership: ["", "true", "false", "staff"], student: ["", "true", "false"], helper: ["true", "false"] };
   const state = { admin: false, player: null, players: [], matches: [], appearances: [], goals: [], entry: null, injury: null,
@@ -24,7 +24,7 @@
   const compClass = (match) => /friendly/i.test(match?.competition || "") ? "friendly" : "tml";
   const rate = (value) => (value == null ? "–" : String(Number(value.toFixed(2)))); // 1.50 → "1.5"
   const outcomeOf = (match) => { const gf = Number(match.ycac_goals), ga = Number(match.opponent_goals); return gf > ga ? "win" : gf === ga ? "draw" : "loss"; };
-  const ageLabel = (value) => window.YCACAgeBands ? YCACAgeBands.label(value) : value === "17-20" ? "17–20" : value || "";
+  const ageLabel = YCACAgeBands.label;
   const ageClass = (value) => window.YCACAgeBands ? YCACAgeBands.className(value) : `age-${value}`;
   const ageStatusText = () => state.ageStatus === "saving" ? t("ageSaving") : state.ageStatus === "saved" ? t("ageSaved") : state.ageStatus === "fail" ? t("ageSaveFail") : "";
   const validFlag = (row, name) => {

@@ -1,8 +1,8 @@
 /* YC&AC Pulse — shared age-band presentation and distribution helpers.
    The database stores broad ranges only; exact dates of birth are never used. */
 (() => {
-  const ORDER = ["17-20", "20s", "30s", "40s", "50s"];
-  const label = (value) => value === "17-20" ? "17–20" : String(value || "");
+  const ORDER = ["16-20", "17-20", "20s", "30s", "40s", "50s"];
+  const label = (value) => String(value || "").replace("-", "–");
   const className = (value) => ORDER.includes(value) ? `age-${value}` : "age-unset";
 
   function distribution(players) {

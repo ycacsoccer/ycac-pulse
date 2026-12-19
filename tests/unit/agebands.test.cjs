@@ -3,7 +3,8 @@ const assert = require("node:assert/strict");
 const ageBands = require("../../agebands.js");
 
 test("age bands have a stable display order and readable youngest label", () => {
-  assert.deepEqual(ageBands.ORDER, ["17-20", "20s", "30s", "40s", "50s"]);
+  assert.deepEqual(ageBands.ORDER, ["16-20", "17-20", "20s", "30s", "40s", "50s"]);
+  assert.equal(ageBands.label("16-20"), "16–20");
   assert.equal(ageBands.label("17-20"), "17–20");
   assert.equal(ageBands.className("30s"), "age-30s");
 });
