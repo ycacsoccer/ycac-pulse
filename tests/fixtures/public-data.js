@@ -87,7 +87,7 @@ const expected = {
   injuryCards: 1,
   tmlKpiTiles: 3,               // wave 21: attendance tile is gone
   heroCompetitionCards: 2,     // wave 26: TML + Friendly summaries
-  ageBands: 6,
+  ageBands: 7,
   chris: { tmlGoals: 2, fndGoals: 1, played: 6, absent: 1 },  // 7 finals − 6 apps (missed f2)
   evan: { played: 2, absent: 5 },                            // the most-absent player
 };

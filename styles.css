@@ -200,7 +200,7 @@ main { max-width: 1240px; margin: 0 auto; padding: 0 1.25rem 4rem; }.hero { disp
 .age-16-20, .age-17-20 { --age-color: #0e6075; --age-bg: #d9f3f8; }
 .age-20s { --age-color: #1e6b43; --age-bg: #dff3e7; }
 .age-30s { --age-color: #265a96; --age-bg: #e2ecf8; }
-.age-40s { --age-color: #8a5d13; --age-bg: #f7edcf; }
+.age-40s, [class~="age-40+"] { --age-color: #8a5d13; --age-bg: #f7edcf; }
 .age-50s { --age-color: #6b4689; --age-bg: #eee5f5; }
 .age-badge { display: inline-flex; align-items: center; gap: .3rem; padding: .24rem .55rem; color: var(--age-color); background: var(--age-bg); border: 1px solid color-mix(in srgb, var(--age-color) 32%, white); border-radius: 999px; font-size: .64rem; font-weight: 800; white-space: nowrap; }
 .age-badge small { font-size: .5rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; opacity: .75; }

@@ -3,7 +3,7 @@
    source of truth). The 19 Dec 2026 snapshot includes the confirmed 15 Nov
    Jetro squad, the 21 Nov Albion and 6 Dec BFC Tokyo results, scorers and
    confirmed squads, the 13 Dec Votty result and confirmed lineup, and the
-   ten profiles added for the December derby.
+   eleven profiles added for the December derby.
    The baseline excludes the confirmed 31 Oct squad's
    appearances so those can be checked separately. Other live data changes
    still require a deliberate snapshot update.
@@ -28,8 +28,8 @@ async function grab(table, query = "select=*") {
 }
 
 const EXPECTED = {
-  rows: { players: 58, matches: 20, appearances: 238, goals: 55 },
-  counts: { all: 17, tml: 10, friendly: 7, players: 58, used: 42 },
+  rows: { players: 59, matches: 20, appearances: 238, goals: 55 },
+  counts: { all: 17, tml: 10, friendly: 7, players: 59, used: 42 },
   players: {
     rick: { tml: "8/10", friendly: "7/7", all: "15/17", tier: "core", reliability: 88 },
     urabe: { tml: "9/10", friendly: "7/7", all: "16/17", tier: "core" },
